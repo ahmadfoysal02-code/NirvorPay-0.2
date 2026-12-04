@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
+import TopSlideBanner from '@/components/TopSlideBanner';
 import {
   ShieldCheck,
   Smartphone,
@@ -32,16 +33,8 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-emerald-500 selection:text-white">
-      {/* Top Notification Banner */}
-      <div className="bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white text-xs md:text-sm py-2 px-4 text-center font-medium shadow-sm">
-        <span className="inline-flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-yellow-300 animate-pulse" />
-          <span>নির্ভর পে ২.০ উন্মুক্ত! আপনার পার্সোনাল বিকাশ ও নগদ সিমেই নিন ইনস্ট্যান্ট অটোমেটেড পেমেন্ট।</span>
-          <Link href="/dashboard" className="underline font-bold hover:text-emerald-200 ml-1">
-            এখনই শুরু করুন &rarr;
-          </Link>
-        </span>
-      </div>
+      {/* Admin-Controlled Top Slide Banner */}
+      <TopSlideBanner />
 
       {/* Navigation Bar */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">

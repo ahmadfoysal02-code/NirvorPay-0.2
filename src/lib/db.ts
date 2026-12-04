@@ -184,6 +184,129 @@ export function adminUpdateMerchantPlan(
   return safe;
 }
 
+export async function getAllMerchantsForAdminAsync() {
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      merchants: getAllMerchantsForAdmin(),
+      devices: getDevices(),
+      brandsCount: loadStore().brands.length,
+    };
+  }
+
+  try {
+    const [mRes, bRes, dRes, pRes, sRes] = await Promise.all([
+      supabase.from('merchants').select('id, email, name, phone, created_at, updated_at').order('created_at', { ascending: false }),
+      supabase.from('brands').select('id, merchant_id, name, is_active'),
+      supabase.from('devices').select('*').order('created_at', { ascending: false }),
+      supabase.from('payment_requests').select('id, brand_id, amount, status'),
+      supabase.from('site_settings').select('value').eq('key', 'merchant_subscriptions').maybeSingle(),
+    ]);
+
+    const merchantsList = mRes.data || [];
+    const brandsList = bRes.data || [];
+    const devicesList = (dRes.data || []) as Device[];
+    const paymentsList = pRes.data || [];
+    const subOverrides: Record<string, any> = (sRes.data?.value as Record<string, any>) || {};
+
+    const now = new Date();
+    const mappedMerchants = merchantsList.map((m: any) => {
+      const sub = subOverrides[m.id] || {};
+      const mBrands = brandsList.filter((b: any) => b.merchant_id === m.id);
+      const mBrandIds = new Set(mBrands.map((b: any) => b.id));
+      const mPayments = paymentsList.filter((p: any) => mBrandIds.has(p.brand_id));
+      const totalVolume = mPayments
+        .filter((p: any) => p.status === 'COMPLETED')
+        .reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0);
+
+      const defaultTrialEnds = new Date(new Date(m.created_at || now.toISOString()).getTime() + 7 * 86400000);
+      const trialEnds = sub.trial_ends_at ? new Date(sub.trial_ends_at) : defaultTrialEnds;
+      const trialDaysLeft = Math.max(0, Math.ceil((trialEnds.getTime() - now.getTime()) / 86400000));
+
+      return {
+        ...m,
+        brands_count: mBrands.length,
+        total_volume: totalVolume,
+        total_orders: mPayments.length,
+        trial_days_left: trialDaysLeft,
+        subscription_plan: sub.subscription_plan || 'starter',
+        subscription_status: sub.subscription_status || 'trial',
+        billing_cycle: sub.billing_cycle || 'monthly',
+        trial_ends_at: trialEnds.toISOString(),
+        subscription_renews_at: sub.subscription_renews_at || trialEnds.toISOString(),
+      };
+    });
+
+    return {
+      merchants: mappedMerchants,
+      devices: devicesList,
+      brandsCount: brandsList.length,
+    };
+  } catch (err) {
+    console.warn('[getAllMerchantsForAdminAsync fallback]:', err);
+    return {
+      merchants: getAllMerchantsForAdmin(),
+      devices: getDevices(),
+      brandsCount: loadStore().brands.length,
+    };
+  }
+}
+
+export async function adminUpdateMerchantPlanAsync(
+  merchantId: string,
+  data: {
+    subscription_plan?: 'starter' | 'pro' | 'enterprise';
+    subscription_status?: 'trial' | 'active' | 'expired';
+    billing_cycle?: 'monthly' | 'yearly';
+    extend_trial_days?: number;
+  }
+) {
+  const localUpdated = adminUpdateMerchantPlan(merchantId, data);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const [mRes, sRes] = await Promise.all([
+        supabase.from('merchants').select('id, email, name, phone, created_at').eq('id', merchantId).maybeSingle(),
+        supabase.from('site_settings').select('value').eq('key', 'merchant_subscriptions').maybeSingle(),
+      ]);
+
+      if (!mRes.data) return localUpdated;
+
+      const subMap: Record<string, any> = { ...((sRes.data?.value as Record<string, any>) || {}) };
+      const existingSub = subMap[merchantId] || {};
+
+      const nextSub = {
+        ...existingSub,
+        ...(data.subscription_plan ? { subscription_plan: data.subscription_plan } : {}),
+        ...(data.subscription_status ? { subscription_status: data.subscription_status } : {}),
+        ...(data.billing_cycle ? { billing_cycle: data.billing_cycle } : {}),
+      };
+
+      if (data.extend_trial_days) {
+        const curTrial = existingSub.trial_ends_at ? new Date(existingSub.trial_ends_at) : new Date();
+        const baseTime = curTrial.getTime() > Date.now() ? curTrial.getTime() : Date.now();
+        const newTrialEnds = new Date(baseTime + data.extend_trial_days * 86400000).toISOString();
+        nextSub.trial_ends_at = newTrialEnds;
+        nextSub.subscription_renews_at = newTrialEnds;
+        nextSub.subscription_status = 'trial';
+      }
+
+      subMap[merchantId] = nextSub;
+
+      await supabase.from('site_settings').upsert({
+        key: 'merchant_subscriptions',
+        value: subMap,
+        updated_at: new Date().toISOString(),
+      });
+
+      return { ...mRes.data, ...nextSub };
+    } catch (err) {
+      console.error('[adminUpdateMerchantPlanAsync Supabase error]:', err);
+    }
+  }
+
+  return localUpdated;
+}
+
 export async function registerMerchantAsync(data: {
   name: string;
   email: string;

@@ -213,3 +213,67 @@ export async function getSessionMerchant(): Promise<Merchant | null> {
     return null;
   }
 }
+
+// ====================================================================
+// SUPER ADMIN AUTHENTICATION HELPERS
+// ====================================================================
+
+export const ADMIN_COOKIE_NAME = 'nirvor_admin_session';
+
+export function getSuperAdminEmail(): string {
+  return (process.env.SUPER_ADMIN_EMAIL || 'ahmadfoysal02@outlook.com').trim().toLowerCase();
+}
+
+export function getAdminCookieOptions(req: NextRequest, maxAge: number = 7 * 24 * 60 * 60) {
+  const base = getSessionCookieOptions(req, maxAge);
+  return {
+    ...base,
+    name: ADMIN_COOKIE_NAME,
+  };
+}
+
+export function createAdminSessionToken(email: string, daysValid: number = 7): string {
+  const exp = Date.now() + daysValid * 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(
+    JSON.stringify({ adminEmail: email.trim().toLowerCase(), role: 'super_admin', exp })
+  ).toString('base64url');
+  const signature = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+export function verifyAdminSessionToken(token: string): { adminEmail: string; role: string; exp: number } | null {
+  try {
+    const [payload, signature] = (token || '').split('.');
+    if (!payload || !signature) return null;
+
+    const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+    if (signature !== expectedSig) return null;
+
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    if (data?.role !== 'super_admin' || !data?.adminEmail || !data?.exp || Date.now() > Number(data.exp)) {
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export function getAdminSessionFromRequest(req: NextRequest): { adminEmail: string; role: string; exp: number } | null {
+  try {
+    const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
+    if (cookieToken) {
+      const parsed = verifyAdminSessionToken(cookieToken);
+      if (parsed) return parsed;
+    }
+
+    const rawCookie = req.headers.get('cookie') || '';
+    const match = rawCookie.match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE_NAME}=([^;]+)`));
+    if (match && match[1]) {
+      return verifyAdminSessionToken(decodeURIComponent(match[1]));
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

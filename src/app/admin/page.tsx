@@ -21,13 +21,28 @@ import {
   Eye, 
   ImageIcon,
   Sliders,
-  Check
+  Check,
+  Megaphone,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  Plus,
+  LogOut,
+  ExternalLink
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
-import { SiteSettings, defaultSiteSettings } from '@/lib/siteSettingsTypes';
+import TopSlideBanner from '@/components/TopSlideBanner';
+import {
+  SiteSettings,
+  BannerSlide,
+  BannerTheme,
+  defaultSiteSettings,
+  defaultBannerSlides,
+} from '@/lib/siteSettingsTypes';
 
 export default function SuperAdminPage() {
-  const [activeTab, setActiveTab] = useState<'merchants' | 'branding'>('merchants');
+  const [activeTab, setActiveTab] = useState<'banner' | 'merchants' | 'branding'>('banner');
+  const [adminEmail, setAdminEmail] = useState<string>('');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -50,6 +65,10 @@ export default function SuperAdminPage() {
     try {
       setLoading(true);
       const res = await fetch('/api/v1/admin/merchants');
+      if (res.status === 401) {
+        window.location.href = '/admin/login';
+        return;
+      }
       const json = await res.json();
       if (json.success) {
         setData(json);
@@ -64,9 +83,13 @@ export default function SuperAdminPage() {
   const fetchBrandingData = async () => {
     try {
       const res = await fetch('/api/v1/admin/settings');
+      if (res.status === 401) {
+        window.location.href = '/admin/login';
+        return;
+      }
       const json = await res.json();
       if (json.success && json.settings) {
-        setBrandSettings(json.settings);
+        setBrandSettings({ ...defaultSiteSettings, ...json.settings });
       }
     } catch (e) {
       console.error(e);
@@ -74,9 +97,28 @@ export default function SuperAdminPage() {
   };
 
   useEffect(() => {
-    fetchAdminData();
-    fetchBrandingData();
+    const initAdmin = async () => {
+      try {
+        const meRes = await fetch('/api/v1/admin/auth/me');
+        if (meRes.status === 401) {
+          window.location.href = '/admin/login';
+          return;
+        }
+        const meJson = await meRes.json();
+        if (meJson?.admin?.email) {
+          setAdminEmail(meJson.admin.email);
+        }
+      } catch {}
+      fetchAdminData();
+      fetchBrandingData();
+    };
+    initAdmin();
   }, []);
+
+  const handleAdminLogout = async () => {
+    await fetch('/api/v1/admin/auth/logout', { method: 'POST' });
+    window.location.href = '/admin/login';
+  };
 
   const handleUpdateMerchant = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,7 +243,78 @@ export default function SuperAdminPage() {
 
   const handleResetBranding = () => {
     setBrandSettings(defaultSiteSettings);
-    setToastMsg({ type: 'success', text: 'ডিফল্ট ইমেজ লোগোতে রিস্টোর করা হয়েছে। সেভ করতে বাটন চাপুন।' });
+    setToastMsg({ type: 'success', text: 'ডিফল্ট সেটিংস রিস্টোর করা হয়েছে। সেভ করতে বাটন চাপুন।' });
+  };
+
+  // Slide Banner Management Helpers
+  const slides = brandSettings.top_banner_slides || defaultBannerSlides;
+
+  const handleAddSlide = () => {
+    const newSlide: BannerSlide = {
+      id: `slide_${Date.now()}`,
+      badge: 'নতুন অফার',
+      title: 'এখানে আপনার নতুন ঘোষণা বা অফার লিখুন...',
+      cta_text: 'বিস্তারিত দেখুন',
+      cta_link: '/signup',
+      theme: 'emerald',
+      is_active: true,
+    };
+    setBrandSettings((prev) => ({
+      ...prev,
+      top_banner_slides: [...(prev.top_banner_slides || []), newSlide],
+    }));
+  };
+
+  const handleUpdateSlide = (index: number, patch: Partial<BannerSlide>) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.top_banner_slides || [])];
+      next[index] = { ...next[index], ...patch };
+      return { ...prev, top_banner_slides: next };
+    });
+  };
+
+  const handleMoveSlide = (index: number, dir: -1 | 1) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.top_banner_slides || [])];
+      const target = index + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, top_banner_slides: next };
+    });
+  };
+
+  const handleDeleteSlide = (index: number) => {
+    setBrandSettings((prev) => {
+      const next = (prev.top_banner_slides || []).filter((_, idx) => idx !== index);
+      return { ...prev, top_banner_slides: next };
+    });
+  };
+
+  const handleSaveBanner = async () => {
+    setSavingBranding(true);
+    try {
+      const res = await fetch('/api/v1/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          top_banner_enabled: brandSettings.top_banner_enabled,
+          top_banner_interval_ms: brandSettings.top_banner_interval_ms,
+          top_banner_slides: brandSettings.top_banner_slides,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setBrandSettings((prev) => ({ ...prev, ...json.settings }));
+        setToastMsg({ type: 'success', text: 'হোমপেজ স্লাইড ব্যানার সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
+        window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
+      } else {
+        setToastMsg({ type: 'error', text: json.message || 'সেভ করতে সমস্যা হয়েছে।' });
+      }
+    } catch {
+      setToastMsg({ type: 'error', text: 'সার্ভার এরর।' });
+    } finally {
+      setSavingBranding(false);
+    }
   };
 
   const filteredMerchants = (data?.merchants || []).filter((m: any) => {
@@ -229,7 +342,12 @@ export default function SuperAdminPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {adminEmail && (
+              <span className="hidden md:inline-block text-xs text-slate-400 font-mono px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800">
+                {adminEmail}
+              </span>
+            )}
             <button
               onClick={() => { fetchAdminData(); fetchBrandingData(); }}
               className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center gap-1.5 text-xs font-semibold"
@@ -239,12 +357,21 @@ export default function SuperAdminPage() {
             </button>
 
             <Link
-              href="/dashboard"
-              className="text-xs font-bold px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5"
+              href="/"
+              target="_blank"
+              className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5"
             >
-              <span>মার্চেন্ট ড্যাশবোর্ড</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">হোমপেজ দেখুন</span>
             </Link>
+
+            <button
+              onClick={handleAdminLogout}
+              className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 transition-colors flex items-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>লগআউট</span>
+            </button>
           </div>
         </div>
       </header>
@@ -268,7 +395,19 @@ export default function SuperAdminPage() {
 
       {/* Admin Tab Switcher */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6">
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+          <button
+            onClick={() => setActiveTab('banner')}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+              activeTab === 'banner'
+                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Megaphone className="w-4 h-4" />
+            <span>স্লাইড ব্যানার কন্ট্রোল</span>
+          </button>
+
           <button
             onClick={() => setActiveTab('merchants')}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
@@ -296,6 +435,222 @@ export default function SuperAdminPage() {
       </div>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+
+        {/* ================= TAB 0: HOMEPAGE TOP SLIDE BANNER CONTROL ================= */}
+        {activeTab === 'banner' && (
+          <div className="space-y-6">
+            {/* Live Preview */}
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Eye className="w-4 h-4 text-emerald-400" />
+                  <span>হোমপেজ টপ স্লাইড ব্যানার লাইভ প্রিভিউ</span>
+                </div>
+                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+                  {brandSettings.top_banner_enabled ? 'ব্যানার চালু আছে' : 'ব্যানার বন্ধ রয়েছে'}
+                </span>
+              </div>
+              <div className="bg-slate-100 min-h-[54px] flex items-center justify-center">
+                {brandSettings.top_banner_enabled ? (
+                  <TopSlideBanner
+                    overrideConfig={{
+                      enabled: brandSettings.top_banner_enabled,
+                      intervalMs: brandSettings.top_banner_interval_ms,
+                      slides,
+                    }}
+                  />
+                ) : (
+                  <p className="text-xs text-slate-500 py-3 font-medium">
+                    ব্যানার বর্তমানে বন্ধ আছে — হোমপেজে দেখাবে না
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Banner Global Controls */}
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-3 cursor-pointer bg-slate-950 border border-slate-800 px-4 py-2.5 rounded-2xl">
+                  <input
+                    type="checkbox"
+                    checked={brandSettings.top_banner_enabled !== false}
+                    onChange={(e) =>
+                      setBrandSettings((prev) => ({ ...prev, top_banner_enabled: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-emerald-500"
+                  />
+                  <span className="text-xs font-bold text-white">হোমপেজে টপ স্লাইড ব্যানার চালু রাখুন</span>
+                </label>
+
+                <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-2xl text-xs">
+                  <span className="text-slate-400 font-semibold">স্লাইড পরিবর্তনের সময়:</span>
+                  <select
+                    value={brandSettings.top_banner_interval_ms || 4500}
+                    onChange={(e) =>
+                      setBrandSettings((prev) => ({
+                        ...prev,
+                        top_banner_interval_ms: Number(e.target.value),
+                      }))
+                    }
+                    className="bg-transparent text-emerald-400 font-bold focus:outline-none"
+                  >
+                    <option value={2500} className="bg-slate-900">২.৫ সেকেন্ড</option>
+                    <option value={4500} className="bg-slate-900">৪.৫ সেকেন্ড</option>
+                    <option value={6000} className="bg-slate-900">৬ সেকেন্ড</option>
+                    <option value={8000} className="bg-slate-900">৮ সেকেন্ড</option>
+                    <option value={10000} className="bg-slate-900">১০ সেকেন্ড</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleAddSlide}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 flex items-center gap-1.5 transition-colors"
+                >
+                  <Plus className="w-4 h-4 text-emerald-400" />
+                  <span>নতুন স্লাইড যোগ করুন</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveBanner}
+                  disabled={savingBranding}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-900/40 flex items-center gap-2 transition-all"
+                >
+                  {savingBranding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  <span>স্লাইড ব্যানার সেভ ও লাইভ করুন</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Slides Editor List */}
+            <div className="space-y-4">
+              {slides.length === 0 ? (
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-10 text-center text-slate-400 text-sm">
+                  কোনো স্লাইড নেই। উপরের &ldquo;নতুন স্লাইড যোগ করুন&rdquo; বাটনে চাপ দিন।
+                </div>
+              ) : (
+                slides.map((slide, idx) => (
+                  <div
+                    key={slide.id || idx}
+                    className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                      <div className="flex items-center gap-3">
+                        <span className="px-3 py-1 rounded-full bg-slate-800 text-white font-mono text-xs font-bold">
+                          স্লাইড #{idx + 1}
+                        </span>
+                        <label className="flex items-center gap-2 cursor-pointer text-xs">
+                          <input
+                            type="checkbox"
+                            checked={slide.is_active !== false}
+                            onChange={(e) => handleUpdateSlide(idx, { is_active: e.target.checked })}
+                            className="w-3.5 h-3.5 accent-emerald-500"
+                          />
+                          <span className={slide.is_active !== false ? 'text-emerald-400 font-bold' : 'text-slate-500 font-bold'}>
+                            {slide.is_active !== false ? 'সক্রিয়' : 'বন্ধ'}
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleMoveSlide(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                          title="উপরে নিন"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveSlide(idx, 1)}
+                          disabled={idx === slides.length - 1}
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                          title="নিচে নিন"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSlide(idx)}
+                          className="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-400 border border-rose-900/50"
+                          title="স্লাইড মুছুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+                      <div className="md:col-span-3">
+                        <label className="block text-slate-400 font-bold mb-1">ব্যাজ টেক্সট (ছোট ট্যাগ):</label>
+                        <input
+                          type="text"
+                          value={slide.badge}
+                          onChange={(e) => handleUpdateSlide(idx, { badge: e.target.value })}
+                          placeholder="যেমন: নতুন / অফার"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-semibold"
+                        />
+                      </div>
+
+                      <div className="md:col-span-9">
+                        <label className="block text-slate-400 font-bold mb-1">মূল স্লাইড বার্তা / ঘোষণা:</label>
+                        <input
+                          type="text"
+                          value={slide.title}
+                          onChange={(e) => handleUpdateSlide(idx, { title: e.target.value })}
+                          placeholder="হোমপেজের একদম উপরে যে লেখাটি স্লাইড হবে..."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-semibold"
+                        />
+                      </div>
+
+                      <div className="md:col-span-4">
+                        <label className="block text-slate-400 font-bold mb-1">বাটন টেক্সট (CTA):</label>
+                        <input
+                          type="text"
+                          value={slide.cta_text}
+                          onChange={(e) => handleUpdateSlide(idx, { cta_text: e.target.value })}
+                          placeholder="যেমন: এখনই শুরু করুন"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white"
+                        />
+                      </div>
+
+                      <div className="md:col-span-5">
+                        <label className="block text-slate-400 font-bold mb-1">বাটন লিংক (URL বা রুট):</label>
+                        <input
+                          type="text"
+                          value={slide.cta_link}
+                          onChange={(e) => handleUpdateSlide(idx, { cta_link: e.target.value })}
+                          placeholder="/signup বা https://..."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-mono"
+                        />
+                      </div>
+
+                      <div className="md:col-span-3">
+                        <label className="block text-slate-400 font-bold mb-1">ব্যানার কালার থিম:</label>
+                        <select
+                          value={slide.theme}
+                          onChange={(e) => handleUpdateSlide(idx, { theme: e.target.value as BannerTheme })}
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold"
+                        >
+                          <option value="emerald">সবুজ (Emerald)</option>
+                          <option value="indigo">নীল (Indigo)</option>
+                          <option value="amber">কমলা (Amber)</option>
+                          <option value="rose">লালচে (Rose)</option>
+                          <option value="slate">ডার্ক (Slate)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
         
         {/* ================= TAB 1: MERCHANTS & STATS ================= */}
         {activeTab === 'merchants' && (

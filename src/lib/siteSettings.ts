@@ -1,21 +1,33 @@
 import fs from 'fs';
 import path from 'path';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { SiteSettings, defaultSiteSettings } from './siteSettingsTypes';
+import { SiteSettings, defaultSiteSettings, defaultBannerSlides } from './siteSettingsTypes';
 
 export * from './siteSettingsTypes';
 
 const dataFilePath = path.join(process.cwd(), 'nirvorpay-data.json');
 
 let cachedSettings: SiteSettings = defaultSiteSettings;
-let isLoaded = false;
+let lastLoadedAt = 0;
 
-export async function getSiteSettings(): Promise<SiteSettings> {
-  if (isLoaded) {
+function mergeWithDefaults(partial?: Partial<SiteSettings> | null): SiteSettings {
+  if (!partial) return defaultSiteSettings;
+  return {
+    ...defaultSiteSettings,
+    ...partial,
+    top_banner_slides: Array.isArray(partial.top_banner_slides)
+      ? partial.top_banner_slides
+      : defaultBannerSlides,
+  };
+}
+
+export async function getSiteSettings(forceFresh: boolean = false): Promise<SiteSettings> {
+  // Short 3-second micro-cache so concurrent page renders are fast, while Admin updates reflect immediately across Cloudflare isolates
+  if (!forceFresh && lastLoadedAt > 0 && Date.now() - lastLoadedAt < 3000) {
     return cachedSettings;
   }
 
-  // 1. Try Supabase
+  // 1. Try Supabase (Authoritative across all Cloudflare Worker isolates)
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase
@@ -25,8 +37,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         .maybeSingle();
 
       if (!error && data?.value) {
-        cachedSettings = { ...defaultSiteSettings, ...(data.value as Partial<SiteSettings>) };
-        isLoaded = true;
+        cachedSettings = mergeWithDefaults(data.value as Partial<SiteSettings>);
+        lastLoadedAt = Date.now();
         return cachedSettings;
       }
     } catch (e) {
@@ -40,36 +52,39 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       const content = fs.readFileSync(dataFilePath, 'utf-8');
       const parsed = JSON.parse(content);
       if (parsed.site_settings) {
-        cachedSettings = { ...defaultSiteSettings, ...(parsed.site_settings as Partial<SiteSettings>) };
-        isLoaded = true;
+        cachedSettings = mergeWithDefaults(parsed.site_settings as Partial<SiteSettings>);
+        lastLoadedAt = Date.now();
         return cachedSettings;
       }
     }
-  } catch (e) {}
+  } catch {}
 
   cachedSettings = defaultSiteSettings;
-  isLoaded = true;
+  lastLoadedAt = Date.now();
   return defaultSiteSettings;
 }
 
 export async function updateSiteSettings(settings: Partial<SiteSettings>): Promise<SiteSettings> {
-  const current = await getSiteSettings();
-  const updated: SiteSettings = {
+  const current = await getSiteSettings(true);
+  const updated: SiteSettings = mergeWithDefaults({
     ...current,
     ...settings,
-  };
+  });
 
   cachedSettings = updated;
-  isLoaded = true;
+  lastLoadedAt = Date.now();
 
   // 1. Update Supabase
   if (isSupabaseConfigured && supabase) {
     try {
-      await supabase.from('site_settings').upsert({
+      const { error } = await supabase.from('site_settings').upsert({
         key: 'global_branding',
         value: updated,
         updated_at: new Date().toISOString(),
       });
+      if (error) {
+        console.error('[Supabase updateSiteSettings error]:', error);
+      }
     } catch (e) {
       console.error('[Supabase updateSiteSettings error]:', e);
     }
@@ -83,7 +98,7 @@ export async function updateSiteSettings(settings: Partial<SiteSettings>): Promi
       parsed.site_settings = updated;
       fs.writeFileSync(dataFilePath, JSON.stringify(parsed, null, 2), 'utf-8');
     }
-  } catch (e) {}
+  } catch {}
 
   return updated;
 }

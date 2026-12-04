@@ -1,11 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSiteSettings, updateSiteSettings } from '@/lib/siteSettings';
+import { getSiteSettings, updateSiteSettings, BannerSlide, BannerTheme } from '@/lib/siteSettings';
+import { getAdminSessionFromRequest } from '@/lib/auth';
 
-export const runtime = 'nodejs';
+const ALLOWED_THEMES: BannerTheme[] = ['emerald', 'indigo', 'amber', 'rose', 'slate'];
 
-export async function GET() {
+function sanitizeSlides(input: any): BannerSlide[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  return input
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 12)
+    .map((item, idx) => {
+      const rawTheme = String(item.theme || 'emerald') as BannerTheme;
+      const theme: BannerTheme = ALLOWED_THEMES.includes(rawTheme) ? rawTheme : 'emerald';
+      return {
+        id: String(item.id || `slide_${Date.now()}_${idx}`).slice(0, 60),
+        badge: String(item.badge || '').trim().slice(0, 40),
+        title: String(item.title || '').trim().slice(0, 260),
+        cta_text: String(item.cta_text || '').trim().slice(0, 50),
+        cta_link: String(item.cta_link || '/signup').trim().slice(0, 300),
+        theme,
+        is_active: item.is_active !== false,
+      };
+    })
+    .filter((s) => s.title.length > 0);
+}
+
+export async function GET(req: NextRequest) {
+  const admin = getAdminSessionFromRequest(req);
+  if (!admin) {
+    return NextResponse.json({ success: false, message: 'সুপার অ্যাডমিন লগইন আবশ্যক।' }, { status: 401 });
+  }
+
   try {
-    const settings = await getSiteSettings();
+    const settings = await getSiteSettings(true);
     return NextResponse.json({
       success: true,
       settings,
@@ -19,30 +46,47 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const admin = getAdminSessionFromRequest(req);
+  if (!admin) {
+    return NextResponse.json({ success: false, message: 'সুপার অ্যাডমিন লগইন আবশ্যক।' }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
-    const { 
-      logo_url, 
-      logo_dark_url, 
-      logo_height, 
-      brand_name 
+    const {
+      logo_url,
+      logo_dark_url,
+      logo_height,
+      brand_name,
+      top_banner_enabled,
+      top_banner_interval_ms,
+      top_banner_slides,
     } = body;
+
+    const cleanSlides = sanitizeSlides(top_banner_slides);
+    const interval =
+      typeof top_banner_interval_ms === 'number'
+        ? Math.min(15000, Math.max(2000, Math.round(top_banner_interval_ms)))
+        : undefined;
 
     const updated = await updateSiteSettings({
       ...(typeof logo_url === 'string' ? { logo_url } : {}),
       ...(typeof logo_dark_url === 'string' ? { logo_dark_url } : {}),
       ...(typeof logo_height === 'number' ? { logo_height } : {}),
       ...(typeof brand_name === 'string' ? { brand_name } : {}),
+      ...(typeof top_banner_enabled === 'boolean' ? { top_banner_enabled } : {}),
+      ...(typeof interval === 'number' ? { top_banner_interval_ms: interval } : {}),
+      ...(cleanSlides ? { top_banner_slides: cleanSlides } : {}),
     });
 
     return NextResponse.json({
       success: true,
-      message: 'ইমেজ লোগো সেটিংস সফলভাবে আপডেট করা হয়েছে।',
+      message: 'সুপার অ্যাডমিন সেটিংস সফলভাবে সেভ ও লাইভ করা হয়েছে।',
       settings: updated,
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, message: error.message || 'সেটিংস আপডেট ব্যর্থ হয়েছে।' },
+      { success: false, message: error.message || 'সেটিংস আপডেট ব্যর্থ হয়েছে।' },
       { status: 500 }
     );
   }
