@@ -33,12 +33,15 @@ import {
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import TopSlideBanner from '@/components/TopSlideBanner';
+import ImageSlideBanner from '@/components/ImageSlideBanner';
 import {
   SiteSettings,
   BannerSlide,
   BannerTheme,
+  ImageBannerSlide,
   defaultSiteSettings,
   defaultBannerSlides,
+  defaultImageBannerSlides,
 } from '@/lib/siteSettingsTypes';
 
 export default function SuperAdminPage() {
@@ -283,6 +286,120 @@ export default function SuperAdminPage() {
 
   // Slide Banner Management Helpers
   const slides = brandSettings.top_banner_slides || defaultBannerSlides;
+  const imageSlides = brandSettings.image_banner_slides || defaultImageBannerSlides;
+
+  const handleAddImageSlide = () => {
+    const newSlide: ImageBannerSlide = {
+      id: `img_slide_${Date.now()}`,
+      image_url: '/banners/slide-1.svg',
+      title: 'নতুন ইমেজ ব্যানার',
+      link_url: '/signup',
+      is_active: true,
+    };
+    setBrandSettings((prev) => ({
+      ...prev,
+      image_banner_slides: [...(prev.image_banner_slides || []), newSlide],
+    }));
+  };
+
+  const handleUpdateImageSlide = (index: number, patch: Partial<ImageBannerSlide>) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.image_banner_slides || [])];
+      next[index] = { ...next[index], ...patch };
+      return { ...prev, image_banner_slides: next };
+    });
+  };
+
+  const handleMoveImageSlide = (index: number, dir: -1 | 1) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.image_banner_slides || [])];
+      const target = index + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, image_banner_slides: next };
+    });
+  };
+
+  const handleDeleteImageSlide = (index: number) => {
+    setBrandSettings((prev) => {
+      const next = (prev.image_banner_slides || []).filter((_, idx) => idx !== index);
+      return { ...prev, image_banner_slides: next };
+    });
+  };
+
+  const handleUploadImageSlideFile = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setToastMsg({ type: 'error', text: 'ইমেজ সাইজ সর্বোচ্চ ৫MB হতে পারবে।' });
+      return;
+    }
+
+    if (file.type === 'image/svg+xml') {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const result = ev.target?.result as string;
+        if (result) {
+          handleUpdateImageSlide(index, { image_url: result });
+          setToastMsg({ type: 'success', text: 'SVG ব্যানার যুক্ত হয়েছে! সেভ বাটনে চাপ দিন।' });
+        }
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1440;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/webp', 0.85);
+        handleUpdateImageSlide(index, { image_url: compressed });
+        setToastMsg({ type: 'success', text: 'ইমেজ অপ্টিমাইজ করে যুক্ত করা হয়েছে! সেভ বাটনে চাপ দিন।' });
+      };
+      img.src = ev.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveImageBanner = async () => {
+    setSavingBranding(true);
+    try {
+      const res = await fetch('/api/v1/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image_banner_enabled: brandSettings.image_banner_enabled,
+          image_banner_interval_ms: brandSettings.image_banner_interval_ms,
+          image_banner_slides: brandSettings.image_banner_slides,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setBrandSettings((prev) => ({ ...prev, ...json.settings }));
+        setToastMsg({ type: 'success', text: 'হেডারের নিচের ইমেজ স্লাইড ব্যানার সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
+        window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
+      } else {
+        setToastMsg({ type: 'error', text: json.message || 'সেভ করতে সমস্যা হয়েছে।' });
+      }
+    } catch {
+      setToastMsg({ type: 'error', text: 'সার্ভার এরর।' });
+    } finally {
+      setSavingBranding(false);
+    }
+  };
 
   const handleAddSlide = () => {
     const newSlide: BannerSlide = {
@@ -479,11 +596,242 @@ export default function SuperAdminPage() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-8">
 
-        {/* ================= TAB 0: HOMEPAGE TOP SLIDE BANNER CONTROL ================= */}
+        {/* ================= TAB 0: HOMEPAGE SLIDE BANNERS CONTROL ================= */}
         {activeTab === 'banner' && (
-          <div className="space-y-6">
-            {/* Live Preview */}
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+          <div className="space-y-8">
+
+            {/* PART A: HEADER-BELOW IMAGE SLIDE BANNER (PRIMARY USER REQUEST) */}
+            <div className="space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+                    <ImageIcon className="w-5 h-5 text-emerald-400" />
+                    <span>হেডারের নিচের ইমেজ স্লাইড ব্যানার (Homepage Image Slider)</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">
+                    হোমপেজ হেডারের ঠিক নিচে যে ইমেজ স্লাইডার দেখাবে তা এখান থেকে নিয়ন্ত্রণ করুন (প্রস্তাবিত সাইজ: 1440×360px / 16:4 ওয়াইড)
+                  </p>
+                </div>
+              </div>
+
+              {/* Image Slider Live Preview */}
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
+                <div className="px-6 py-3.5 border-b border-slate-800 flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold text-white">
+                    <Eye className="w-4 h-4 text-emerald-400" />
+                    <span>ইমেজ স্লাইড ব্যানার লাইভ প্রিভিউ</span>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+                    {brandSettings.image_banner_enabled !== false ? 'চালু আছে' : 'বন্ধ রয়েছে'}
+                  </span>
+                </div>
+                <div className="bg-white pb-3">
+                  {brandSettings.image_banner_enabled !== false ? (
+                    <ImageSlideBanner
+                      overrideConfig={{
+                        enabled: true,
+                        intervalMs: brandSettings.image_banner_interval_ms || 4500,
+                        slides: imageSlides,
+                      }}
+                    />
+                  ) : (
+                    <p className="text-xs text-slate-500 py-5 text-center font-medium">
+                      ইমেজ স্লাইড ব্যানার বর্তমানে বন্ধ আছে — হোমপেজে দেখাবে না
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Image Slider Controls */}
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="flex items-center gap-3 cursor-pointer bg-slate-950 border border-slate-800 px-4 py-2.5 rounded-2xl">
+                    <input
+                      type="checkbox"
+                      checked={brandSettings.image_banner_enabled !== false}
+                      onChange={(e) =>
+                        setBrandSettings((prev) => ({ ...prev, image_banner_enabled: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-500"
+                    />
+                    <span className="text-xs font-bold text-white">ইমেজ স্লাইড ব্যানার চালু রাখুন</span>
+                  </label>
+
+                  <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-2xl text-xs">
+                    <span className="text-slate-400 font-semibold">স্লাইড সময়:</span>
+                    <select
+                      value={brandSettings.image_banner_interval_ms || 4500}
+                      onChange={(e) =>
+                        setBrandSettings((prev) => ({
+                          ...prev,
+                          image_banner_interval_ms: Number(e.target.value),
+                        }))
+                      }
+                      className="bg-transparent text-emerald-400 font-bold focus:outline-none"
+                    >
+                      <option value={2500} className="bg-slate-900">২.৫ সেকেন্ড</option>
+                      <option value={4500} className="bg-slate-900">৪.৫ সেকেন্ড</option>
+                      <option value={6000} className="bg-slate-900">৬ সেকেন্ড</option>
+                      <option value={8000} className="bg-slate-900">৮ সেকেন্ড</option>
+                      <option value={10000} className="bg-slate-900">১০ সেকেন্ড</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleAddImageSlide}
+                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 flex items-center gap-1.5 transition-colors"
+                  >
+                    <Plus className="w-4 h-4 text-emerald-400" />
+                    <span>নতুন ইমেজ স্লাইড যোগ করুন</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveImageBanner}
+                    disabled={savingBranding}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-900/40 flex items-center gap-2 transition-all"
+                  >
+                    {savingBranding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                    <span>ইমেজ স্লাইড ব্যানার সেভ ও লাইভ করুন</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Image Slides Editor List */}
+              <div className="space-y-4">
+                {imageSlides.map((slide, idx) => (
+                  <div
+                    key={slide.id || idx}
+                    className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 space-y-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                      <div className="flex items-center gap-3">
+                        <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono text-xs font-bold">
+                          ইমেজ স্লাইড #{idx + 1}
+                        </span>
+                        <label className="flex items-center gap-2 cursor-pointer text-xs">
+                          <input
+                            type="checkbox"
+                            checked={slide.is_active !== false}
+                            onChange={(e) => handleUpdateImageSlide(idx, { is_active: e.target.checked })}
+                            className="w-3.5 h-3.5 accent-emerald-500"
+                          />
+                          <span className={slide.is_active !== false ? 'text-emerald-400 font-bold' : 'text-slate-500 font-bold'}>
+                            {slide.is_active !== false ? 'সক্রিয়' : 'বন্ধ'}
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleMoveImageSlide(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                          title="উপরে নিন"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveImageSlide(idx, 1)}
+                          disabled={idx === imageSlides.length - 1}
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                          title="নিচে নিন"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteImageSlide(idx)}
+                          className="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-400 border border-rose-900/50"
+                          title="স্লাইড মুছুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                      <div className="lg:col-span-4 space-y-2">
+                        <div className="aspect-[16/5] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                          {slide.image_url ? (
+                            <img
+                              src={slide.image_url}
+                              alt={slide.title || 'Banner preview'}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-xs text-slate-500">
+                              কোনো ইমেজ নেই
+                            </div>
+                          )}
+                        </div>
+                        <label className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                          <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>ডিভাইস থেকে ইমেজ আপলোড করুন</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleUploadImageSlideFile(idx, e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="sm:col-span-2">
+                          <label className="block text-slate-400 font-bold mb-1">ইমেজ URL (অথবা আপলোড করুন):</label>
+                          <input
+                            type="text"
+                            value={slide.image_url}
+                            onChange={(e) => handleUpdateImageSlide(idx, { image_url: e.target.value })}
+                            placeholder="https://... বা /banners/slide-1.svg"
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-mono"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-400 font-bold mb-1">টাইটেল / Alt টেক্সট (অপশনাল):</label>
+                          <input
+                            type="text"
+                            value={slide.title}
+                            onChange={(e) => handleUpdateImageSlide(idx, { title: e.target.value })}
+                            placeholder="ব্যানারের বিবরণ..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-400 font-bold mb-1">ক্লিক লিংক URL (অপশনাল):</label>
+                          <input
+                            type="text"
+                            value={slide.link_url}
+                            onChange={(e) => handleUpdateImageSlide(idx, { link_url: e.target.value })}
+                            placeholder="/signup বা https://..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* PART B: TOP ANNOUNCEMENT BAR */}
+            <div className="pt-6 border-t border-slate-800 space-y-5">
+              <div>
+                <h3 className="text-base font-bold text-slate-200 flex items-center gap-2">
+                  <Megaphone className="w-4 h-4 text-amber-400" />
+                  <span>সবার উপরের টেক্সট অ্যানাউন্সমেন্ট স্লাইড বার</span>
+                </h3>
+              </div>
+              {/* Live Preview */}
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-bold text-white">
                   <Eye className="w-4 h-4 text-emerald-400" />
@@ -692,6 +1040,7 @@ export default function SuperAdminPage() {
                 ))
               )}
             </div>
+          </div>
           </div>
         )}
         

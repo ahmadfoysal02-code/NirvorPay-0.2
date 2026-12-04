@@ -1,7 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { supabase, isSupabaseConfigured } from './supabase';
-import { SiteSettings, defaultSiteSettings, defaultBannerSlides } from './siteSettingsTypes';
+import {
+  SiteSettings,
+  defaultSiteSettings,
+  defaultBannerSlides,
+  defaultImageBannerSlides,
+} from './siteSettingsTypes';
 
 export * from './siteSettingsTypes';
 
@@ -18,6 +23,9 @@ function mergeWithDefaults(partial?: Partial<SiteSettings> | null): SiteSettings
     top_banner_slides: Array.isArray(partial.top_banner_slides)
       ? partial.top_banner_slides
       : defaultBannerSlides,
+    image_banner_slides: Array.isArray(partial.image_banner_slides)
+      ? partial.image_banner_slides
+      : defaultImageBannerSlides,
   };
 }
 
@@ -57,7 +65,7 @@ export async function getSiteSettings(forceFresh: boolean = false): Promise<Site
         return cachedSettings;
       }
     }
-  } catch {}
+  } catch { }
 
   cachedSettings = defaultSiteSettings;
   lastLoadedAt = Date.now();
@@ -98,7 +106,7 @@ export async function updateSiteSettings(settings: Partial<SiteSettings>): Promi
       parsed.site_settings = updated;
       fs.writeFileSync(dataFilePath, JSON.stringify(parsed, null, 2), 'utf-8');
     }
-  } catch {}
+  } catch { }
 
   return updated;
 }

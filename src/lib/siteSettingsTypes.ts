@@ -10,6 +10,14 @@ export interface BannerSlide {
   is_active: boolean;
 }
 
+export interface ImageBannerSlide {
+  id: string;
+  image_url: string;
+  title: string;
+  link_url: string;
+  is_active: boolean;
+}
+
 export interface SiteSettings {
   logo_url: string; // Custom image logo URL or base64 data URL
   logo_dark_url: string; // Optional dark version, or empty
@@ -18,6 +26,9 @@ export interface SiteSettings {
   top_banner_enabled: boolean;
   top_banner_interval_ms: number;
   top_banner_slides: BannerSlide[];
+  image_banner_enabled: boolean;
+  image_banner_interval_ms: number;
+  image_banner_slides: ImageBannerSlide[];
 }
 
 export const defaultBannerSlides: BannerSlide[] = [
@@ -50,6 +61,23 @@ export const defaultBannerSlides: BannerSlide[] = [
   },
 ];
 
+export const defaultImageBannerSlides: ImageBannerSlide[] = [
+  {
+    id: 'img_slide_1',
+    image_url: '/banners/slide-1.svg',
+    title: 'বিকাশ ও নগদে স্বয়ংক্রিয় পেমেন্ট সমাধান — নির্ভর পে ২.০',
+    link_url: '/signup',
+    is_active: true,
+  },
+  {
+    id: 'img_slide_2',
+    image_url: '/banners/slide-2.svg',
+    title: 'নির্ভর পে অ্যান্ড্রয়েড অ্যাপ v2.2 ডাউনলোড করুন',
+    link_url: '/download',
+    is_active: true,
+  },
+];
+
 export const defaultSiteSettings: SiteSettings = {
   logo_url: '/logo.svg',
   logo_dark_url: '/logo-dark.svg',
@@ -58,4 +86,7 @@ export const defaultSiteSettings: SiteSettings = {
   top_banner_enabled: true,
   top_banner_interval_ms: 4500,
   top_banner_slides: defaultBannerSlides,
+  image_banner_enabled: true,
+  image_banner_interval_ms: 4500,
+  image_banner_slides: defaultImageBannerSlides,
 };

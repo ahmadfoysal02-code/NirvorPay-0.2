@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 360" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1440" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="50%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="card1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="360" fill="url(#bg1)"/>
+  <circle cx="1280" cy="60" r="220" fill="#10B981" fill-opacity="0.22"/>
+  <circle cx="180" cy="340" r="180" fill="#34D399" fill-opacity="0.14"/>
+  <rect x="86" y="64" width="215" height="34" rx="17" fill="#10B981" fill-opacity="0.28" stroke="#6EE7B7" stroke-opacity="0.5"/>
+  <text x="193" y="86" text-anchor="middle" fill="#ECFDF5" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="14" font-weight="700">০% গেটওয়ে ফি • ইনস্ট্যান্ট</text>
+  <text x="86" y="160" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="44" font-weight="800">আপনার পার্সোনাল বিকাশ ও নগদেই</text>
+  <text x="86" y="216" fill="#A7F3D0" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="42" font-weight="800">নিন স্বয়ংক্রিয় পেমেন্ট</text>
+  <text x="86" y="266" fill="#D1FAE5" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="20" font-weight="500">bKash • Nagad • Rocket • Upay — ১ অ্যাপেই সব ওয়েবসাইট ও WooCommerce স্টোর</text>
+  <rect x="1030" y="68" width="320" height="224" rx="28" fill="url(#card1)" stroke="#A7F3D0" stroke-opacity="0.35" stroke-width="1.5"/>
+  <rect x="1064" y="102" width="110" height="28" rx="14" fill="#10B981"/>
+  <text x="1119" y="121" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="800">VERIFIED</text>
+  <text x="1064" y="172" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="34" font-weight="800">৳ ৪,৯৯০.০০</text>
+  <text x="1064" y="206" fill="#A7F3D0" font-family="monospace" font-size="16" font-weight="700">TrxID: BK9284HXZ1</text>
+  <rect x="1064" y="232" width="252" height="32" rx="10" fill="#065F46" fill-opacity="0.8"/>
+  <text x="1190" y="253" text-anchor="middle" fill="#ECFDF5" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="14" font-weight="700">অর্ডার স্বয়ংক্রিয়ভাবে সম্পন্ন</text>
+</svg>

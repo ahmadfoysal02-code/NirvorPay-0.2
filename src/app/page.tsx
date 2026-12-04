@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import TopSlideBanner from '@/components/TopSlideBanner';
+import ImageSlideBanner from '@/components/ImageSlideBanner';
 import {
   ShieldCheck,
   Smartphone,
@@ -144,6 +145,9 @@ export default function LandingPage() {
           </div>
         )}
       </header>
+
+      {/* Admin-Controlled Image Slide Banner Below Header */}
+      <ImageSlideBanner />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 pb-20 md:py-24 bg-gradient-to-b from-white via-emerald-50/30 to-slate-50">
