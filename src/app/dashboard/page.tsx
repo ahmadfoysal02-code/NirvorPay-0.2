@@ -13,7 +13,6 @@ import {
   ExternalLink,
   RefreshCw,
   Store,
-  Sparkles,
   ShieldCheck,
   ChevronRight
 } from 'lucide-react';
@@ -24,7 +23,6 @@ export default function DashboardOverviewPage() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [devices, setDevices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isCreatingTest, setIsCreatingTest] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -55,43 +53,6 @@ export default function DashboardOverviewPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleCreateTestPayment = async () => {
-    setIsCreatingTest(true);
-    try {
-      const brandRes = await authFetch('/api/v1/brands');
-      const brandData = await brandRes.json();
-      const firstBrand = brandData.brands?.[0];
-
-      if (!firstBrand) {
-        alert('আপনার কোনো সক্রিয় স্টোর বা ব্র্যান্ড নেই। অনুগ্রহ করে প্রথমে একটি ব্র্যান্ড তৈরি করুন।');
-        return;
-      }
-
-      const res = await fetch('/api/v1/checkout/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-app-id': firstBrand.app_id,
-          'x-secret-key': firstBrand.secret_key
-        },
-        body: JSON.stringify({
-          order_id: 'TEST-' + Math.floor(1000 + Math.random() * 9000),
-          amount: 250,
-          customer_name: 'টেস্ট কাস্টমার',
-          customer_phone: '01711223344',
-        })
-      });
-      const data = await res.json();
-      if (data.checkout_url) {
-        window.open(data.checkout_url, '_blank');
-      }
-    } catch (e) {
-      alert('টেস্ট পেমেন্ট তৈরি করা যায়নি');
-    } finally {
-      setIsCreatingTest(false);
-    }
-  };
-
   const onlinePhone = devices.find(d => d.status === 'online');
 
   return (
@@ -115,15 +76,6 @@ export default function DashboardOverviewPage() {
             title="রিফ্রেশ করুন"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-
-          <button
-            onClick={handleCreateTestPayment}
-            disabled={isCreatingTest}
-            className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{isCreatingTest ? 'তৈরি হচ্ছে...' : 'টেস্ট পেমেন্ট লিংক তৈরি'}</span>
           </button>
         </div>
       </div>
@@ -316,7 +268,7 @@ export default function DashboardOverviewPage() {
               {transactions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-8 text-center text-slate-400">
-                    এখনো কোনো লেনদেন হয়নি। উপরে টেস্ট পেমেন্ট তৈরি করুন বোতামে চাপুন।
+                    এখনো কোনো লেনদেন হয়নি।
                   </td>
                 </tr>
               ) : (
