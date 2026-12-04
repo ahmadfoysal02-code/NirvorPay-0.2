@@ -59,7 +59,6 @@ export default function LandingPage() {
               <Smartphone className="w-4 h-4" />
               <span>মোবাইল অ্যাপ</span>
             </Link>
-            <Link href="/dashboard/simulator" className="hover:text-emerald-600 transition-colors">এসএমএস সিমুলেটর</Link>
             <Link href="/docs" className="hover:text-emerald-600 transition-colors">ডেভেলপার API</Link>
           </nav>
 
@@ -123,13 +122,6 @@ export default function LandingPage() {
               >
                 <Smartphone className="w-4 h-4 text-emerald-600" />
                 <span>মোবাইল অ্যাপ APK ডাউনলোড</span>
-              </Link>
-              <Link
-                href="/dashboard/simulator"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 px-3 rounded-lg hover:bg-slate-50 transition-colors"
-              >
-                এসএমএস সিমুলেটর
               </Link>
               <Link
                 href="/docs"
@@ -284,11 +276,6 @@ export default function LandingPage() {
                     <span>এখনই নিজের স্টোরে চালু করুন</span>
                     <ExternalLink className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </button>
-
-                  <div className="text-[12px] text-slate-500 text-center flex items-center justify-center gap-1.5 pt-1">
-                    <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>টেস্টিং করার জন্য লাইভ এসএমএস সিমুলেটর দেওয়া আছে</span>
-                  </div>
                 </div>
               </div>
             </div>
@@ -443,8 +430,8 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setPricingCycle('monthly')}
                   className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${pricingCycle === 'monthly'
-                      ? 'bg-white text-slate-900 shadow-md'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 shadow-md'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   মাসিক প্যাকেজ
@@ -453,8 +440,8 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setPricingCycle('yearly')}
                   className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 ${pricingCycle === 'yearly'
-                      ? 'bg-emerald-600 text-white shadow-md'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-emerald-600 text-white shadow-md'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   <span>বাৎসরিক প্যাকেজ</span>
@@ -676,7 +663,6 @@ export default function LandingPage() {
               <Link href="/download" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">মোবাইল অ্যাপ APK</Link>
               <Link href="#pricing" className="hover:text-emerald-400 transition-colors">প্রাইসিং প্যাকেজ</Link>
               <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">মার্চেন্ট ড্যাশবোর্ড</Link>
-              <Link href="/dashboard/simulator" className="hover:text-emerald-400 transition-colors">এসএমএস সিমুলেটর</Link>
               <Link href="/docs" className="hover:text-emerald-400 transition-colors">ইন্টিগ্রেশন ডকস</Link>
             </div>
           </div>

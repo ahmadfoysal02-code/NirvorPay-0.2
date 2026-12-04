@@ -11,7 +11,6 @@ import {
   Clock, 
   AlertCircle, 
   ArrowRight, 
-  Sparkles, 
   HelpCircle,
   RefreshCw,
   Lock,
@@ -34,7 +33,6 @@ export default function CheckoutPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(1200); // 20 minutes countdown
-  const [isSimulatingSms, setIsSimulatingSms] = useState(false);
 
   // Fetch Payment Data
   const loadPaymentData = async () => {
@@ -165,35 +163,6 @@ export default function CheckoutPage() {
       setErrorMsg('ভেরিফিকেশন সম্পন্ন করতে সমস্যা হয়েছে। ইন্টারনেট চেক করুন।');
     } finally {
       setVerifying(false);
-    }
-  };
-
-  // One-click Demo Simulator Helper
-  const handleQuickTestSimulate = async () => {
-    setIsSimulatingSms(true);
-    setErrorMsg(null);
-    try {
-      const fakeTrx = 'TEST' + Math.random().toString(36).substring(2, 7).toUpperCase();
-      const res = await fetch('/api/v1/simulator/simulate-sms', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          brand_id: payment?.brand_id,
-          provider: selectedMethod,
-          amount: payment?.amount,
-          trx_id: fakeTrx,
-          sender_phone: '01711223344'
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setTrxId(fakeTrx);
-        setSuccessMsg(`সিমুলেটেড ${selectedMethod.toUpperCase()} এসএমএস পাঠানো হয়েছে! এখন "ভেরিফাই করুন" চাপুন।`);
-      }
-    } catch (e) {
-      setErrorMsg('সিমুলেশন ব্যর্থ হয়েছে');
-    } finally {
-      setIsSimulatingSms(false);
     }
   };
 
@@ -482,24 +451,6 @@ export default function CheckoutPage() {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Simulator Tool (For instant testing without real money) */}
-          <div className="mt-4 pt-3 border-t border-dashed border-slate-200">
-            <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                <span className="text-xs text-slate-700 font-semibold">স্যান্ডবক্স টেস্ট করতে চান?</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleQuickTestSimulate}
-                disabled={isSimulatingSms}
-                className="text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-xl transition-all shadow-sm"
-              >
-                {isSimulatingSms ? 'সিমুলেট হচ্ছে...' : 'টেস্ট এসএমএস পুশ করুন'}
-              </button>
-            </div>
-          </div>
 
           <div className="text-center pt-2">
             <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1 font-medium">

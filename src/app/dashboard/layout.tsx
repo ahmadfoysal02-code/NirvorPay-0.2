@@ -10,7 +10,6 @@ import {
   Store, 
   Smartphone, 
   Receipt, 
-  Terminal, 
   BookOpen, 
   ExternalLink,
   Menu,
@@ -105,7 +104,6 @@ export default function DashboardLayout({
     { label: 'কানেক্টেড মোবাইল ফোন', href: '/dashboard/devices', icon: Smartphone, badge: onlineDevices > 0 ? `${onlineDevices} অনলাইন` : undefined },
     { label: 'লেনদেন ও ট্রানজেকশন', href: '/dashboard/transactions', icon: Receipt },
     { label: 'সাবস্ক্রিপশন ও বিলিং', href: '/dashboard/billing', icon: CreditCard },
-    { label: 'লাইভ এসএমএস সিমুলেটর', href: '/dashboard/simulator', icon: Terminal },
     { label: 'মোবাইল অ্যাপ APK ডাউনলোড', href: '/download', icon: Download },
     { label: 'ডেভেলপার API ও প্লাগইন', href: '/dashboard/docs', icon: BookOpen },
   ];

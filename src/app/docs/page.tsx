@@ -71,7 +71,6 @@ export default function PublicDocsPage() {
               <Link href="/download" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">মোবাইল অ্যাপ APK</Link>
               <Link href="/#pricing" className="hover:text-emerald-400 transition-colors">প্রাইসিং প্যাকেজ</Link>
               <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">মার্চেন্ট ড্যাশবোর্ড</Link>
-              <Link href="/dashboard/simulator" className="hover:text-emerald-400 transition-colors">এসএমএস সিমুলেটর</Link>
               <Link href="/docs" className="text-emerald-400 font-bold hover:text-emerald-300 transition-colors">ডেভেলপার API ডকস</Link>
             </div>
           </div>
