@@ -1,17 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { registerMerchantAsync } from '@/lib/db';
-import { createSessionToken, getSessionCookieOptions } from '@/lib/auth';
+import { createSessionToken, getSessionCookieOptions, verifyOtpToken } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, email, phone, password, store_name } = body;
+    const { name, email, phone, password, store_name, otp_code, otp_token } = body;
 
     if (!name || !email || !password) {
       return NextResponse.json(
         { success: false, message: 'নাম, ইমেইল এবং পাসওয়ার্ড পূরণ করা আবশ্যক।' },
         { status: 400 }
       );
+    }
+
+    // Require email OTP verification whenever Resend is configured
+    if (process.env.RESEND_API_KEY) {
+      if (!otp_code || !otp_token) {
+        return NextResponse.json(
+          { success: false, message: 'ইমেইলে পাঠানো ৬-সংখ্যার ভেরিফিকেশন কোডটি প্রদান করুন।' },
+          { status: 400 }
+        );
+      }
+
+      const otpCheck = verifyOtpToken(String(otp_token), String(email), String(otp_code));
+      if (!otpCheck.valid) {
+        return NextResponse.json(
+          { success: false, message: otpCheck.message || 'ভেরিফিকেশন কোড সঠিক নয়।' },
+          { status: 400 }
+        );
+      }
     }
 
     const result = await registerMerchantAsync({

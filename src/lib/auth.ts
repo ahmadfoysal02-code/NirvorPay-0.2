@@ -80,6 +80,82 @@ export function verifySessionToken(token: string): { merchantId: string; exp: nu
   }
 }
 
+const otpAttemptTracker = new Map<string, number>();
+const usedOtpNonces = new Set<string>();
+
+/**
+ * Create a stateless HMAC-signed OTP verification token
+ */
+export function createOtpToken(email: string, otpCode: string, ttlMs: number = 10 * 60 * 1000): string {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanCode = otpCode.trim();
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const exp = Date.now() + ttlMs;
+  const codeHash = crypto
+    .createHash('sha256')
+    .update(`${nonce}:${cleanEmail}:${cleanCode}:${SESSION_SECRET}`)
+    .digest('hex');
+
+  const payload = Buffer.from(JSON.stringify({ email: cleanEmail, nonce, codeHash, exp })).toString('base64url');
+  const signature = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+/**
+ * Verify OTP token against user-entered code & email
+ */
+export function verifyOtpToken(token: string, email: string, otpCode: string): { valid: boolean; message?: string } {
+  try {
+    const [payload, signature] = (token || '').split('.');
+    if (!payload || !signature) {
+      return { valid: false, message: 'ভেরিফিকেশন টোকেন সঠিক নয়।' };
+    }
+
+    const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+    if (signature !== expectedSig) {
+      return { valid: false, message: 'ভেরিফিকেশন টোকেন সঠিক নয়।' };
+    }
+
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanCode = otpCode.trim();
+
+    if (!data?.nonce || !data?.codeHash || !data?.email || !data?.exp) {
+      return { valid: false, message: 'ভেরিফিকেশন টোকেন অকার্যকর।' };
+    }
+    if (Date.now() > Number(data.exp)) {
+      return { valid: false, message: 'কোডের মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে নতুন কোড নিন।' };
+    }
+    if (data.email !== cleanEmail) {
+      return { valid: false, message: 'ইমেইল ঠিকানা পরিবর্তন করা হয়েছে। পুনরায় কোড পাঠান।' };
+    }
+    if (usedOtpNonces.has(data.nonce)) {
+      return { valid: false, message: 'এই কোডটি ইতিমধ্যে ব্যবহার করা হয়েছে। নতুন কোড নিন।' };
+    }
+
+    const attempts = otpAttemptTracker.get(data.nonce) || 0;
+    if (attempts >= 5) {
+      return { valid: false, message: 'অনেকবার ভুল কোড দেওয়া হয়েছে। অনুগ্রহ করে নতুন কোড পাঠান।' };
+    }
+
+    const expectedHash = crypto
+      .createHash('sha256')
+      .update(`${data.nonce}:${cleanEmail}:${cleanCode}:${SESSION_SECRET}`)
+      .digest('hex');
+
+    if (expectedHash !== data.codeHash) {
+      otpAttemptTracker.set(data.nonce, attempts + 1);
+      return { valid: false, message: 'প্রদত্ত ৬-সংখ্যার ভেরিফিকেশন কোডটি সঠিক নয়।' };
+    }
+
+    usedOtpNonces.add(data.nonce);
+    otpAttemptTracker.delete(data.nonce);
+    return { valid: true };
+  } catch {
+    return { valid: false, message: 'ভেরিফিকেশন যাচাই করতে সমস্যা হয়েছে।' };
+  }
+}
+
 /**
  * Extract and verify merchant session from NextRequest headers, cookies, or Bearer auth
  */
