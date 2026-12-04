@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDevices, generateDevicePairingCode, getRawSmsLogs } from '@/lib/db';
+import { getDevicesAsync, generateDevicePairingCodeAsync, getRawSmsLogsAsync } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
@@ -11,8 +11,8 @@ export async function GET(req: NextRequest) {
   const brandId = req.nextUrl.searchParams.get('brand_id') || undefined;
   const includeSms = req.nextUrl.searchParams.get('include_sms') === 'true';
 
-  const devices = getDevices(brandId, session.merchantId);
-  const smsLogs = includeSms ? getRawSmsLogs(brandId, 30) : [];
+  const devices = await getDevicesAsync(brandId, session.merchantId);
+  const smsLogs = includeSms ? await getRawSmsLogsAsync(session.merchantId, brandId, 30) : [];
 
   return NextResponse.json({
     success: true,
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { brand_id } = body;
 
-    const code = generateDevicePairingCode(brand_id, session.merchantId);
+    const code = await generateDevicePairingCodeAsync(brand_id, session.merchantId);
     return NextResponse.json({
       success: true,
       pairing_code: code,

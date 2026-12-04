@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { recordDeviceHeartbeat } from '@/lib/db';
+import { recordDeviceHeartbeatAsync } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { battery_level, is_charging, network_type } = body;
 
-    const ok = recordDeviceHeartbeat(token, {
+    const ok = await recordDeviceHeartbeatAsync(token, {
       battery_level: battery_level !== undefined ? Number(battery_level) : undefined,
       is_charging: Boolean(is_charging),
       network_type,

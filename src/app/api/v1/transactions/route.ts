@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getTransactions, manualVerifyPayment, getDashboardMetrics, getPaymentRequest } from '@/lib/db';
+import { getTransactions, manualVerifyPayment, getDashboardMetrics, getPaymentRequest, getBrandsAsync, getDevicesAsync } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
@@ -12,6 +12,8 @@ export async function GET(req: NextRequest) {
   const status = req.nextUrl.searchParams.get('status') || undefined;
   const metricsOnly = req.nextUrl.searchParams.get('metrics') === 'true';
 
+  await getBrandsAsync(session.merchantId);
+  await getDevicesAsync(undefined, session.merchantId);
   const metrics = getDashboardMetrics(session.merchantId);
 
   if (metricsOnly) {

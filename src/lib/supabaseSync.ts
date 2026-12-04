@@ -64,7 +64,7 @@ export async function syncPaymentVerifiedToSupabase(paymentId: string, status: s
 export async function syncRawSmsToSupabase(sms: RawSms) {
   if (!isSupabaseConfigured || !supabase) return;
   try {
-    await supabase.from('raw_sms').upsert({
+    const { error } = await supabase.from('raw_sms').upsert({
       id: sms.id,
       brand_id: sms.brand_id,
       device_id: sms.device_id || null,
@@ -79,6 +79,7 @@ export async function syncRawSmsToSupabase(sms: RawSms) {
       received_at: sms.received_at,
       created_at: sms.created_at,
     });
+    if (error) console.error('[Supabase Upsert Error - Raw SMS]:', error);
   } catch (err) {
     console.error('[Supabase Sync Error - Raw SMS]:', err);
   }
@@ -87,9 +88,9 @@ export async function syncRawSmsToSupabase(sms: RawSms) {
 export async function syncDeviceToSupabase(device: Device) {
   if (!isSupabaseConfigured || !supabase) return;
   try {
-    await supabase.from('devices').upsert({
+    const { error } = await supabase.from('devices').upsert({
       id: device.id,
-      brand_id: device.brand_id,
+      brand_id: device.brand_id || null,
       device_name: device.device_name,
       pairing_code: device.pairing_code || null,
       device_token: device.device_token || null,
@@ -99,9 +100,10 @@ export async function syncDeviceToSupabase(device: Device) {
       sim_operator: device.sim_operator || null,
       last_heartbeat: device.last_heartbeat || null,
       status: device.status,
-      app_version: device.app_version || '1.0.0',
+      app_version: device.app_version || '2.0.0',
       created_at: device.created_at,
     });
+    if (error) console.error('[Supabase Upsert Error - Device]:', error);
   } catch (err) {
     console.error('[Supabase Sync Error - Device]:', err);
   }
@@ -110,7 +112,7 @@ export async function syncDeviceToSupabase(device: Device) {
 export async function syncBrandToSupabase(brand: Brand) {
   if (!isSupabaseConfigured || !supabase) return;
   try {
-    await supabase.from('brands').upsert({
+    const { error } = await supabase.from('brands').upsert({
       id: brand.id,
       merchant_id: brand.merchant_id,
       name: brand.name,
@@ -128,6 +130,7 @@ export async function syncBrandToSupabase(brand: Brand) {
       is_active: brand.is_active,
       created_at: brand.created_at,
     });
+    if (error) console.error('[Supabase Upsert Error - Brand]:', error);
   } catch (err) {
     console.error('[Supabase Sync Error - Brand]:', err);
   }

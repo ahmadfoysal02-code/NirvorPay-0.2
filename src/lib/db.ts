@@ -502,33 +502,60 @@ export function getBrands(merchantId?: string): (Brand & { order_count?: number;
 }
 
 export async function getBrandsAsync(merchantId: string): Promise<(Brand & { order_count?: number; total_volume?: number })[]> {
-  let brands = getBrands(merchantId);
-  if (brands.length === 0 && isSupabaseConfigured && supabase) {
+  if (isSupabaseConfigured && supabase && merchantId) {
     try {
       const { data, error } = await supabase
         .from('brands')
         .select('*')
         .eq('merchant_id', merchantId);
-      if (data && data.length > 0 && !error) {
+      if (data && !error) {
         const store = loadStore();
         for (const row of data) {
-          if (!store.brands.some(b => b.id === row.id)) {
+          const idx = store.brands.findIndex(b => b.id === row.id);
+          if (idx >= 0) {
+            store.brands[idx] = { ...store.brands[idx], ...(row as Brand) };
+          } else {
             store.brands.push(row as Brand);
           }
         }
         saveStore(store);
-        brands = getBrands(merchantId);
       }
     } catch {
       // ignore
     }
   }
-  return brands;
+  return getBrands(merchantId);
 }
 
 export function getBrandById(brandId: string): Brand | null {
   const store = loadStore();
   return store.brands.find(b => b.id === brandId) || null;
+}
+
+export async function getBrandByIdAsync(brandId: string): Promise<Brand | null> {
+  const local = getBrandById(brandId);
+  if (local) return local;
+  if (isSupabaseConfigured && supabase && brandId) {
+    try {
+      const { data, error } = await supabase
+        .from('brands')
+        .select('*')
+        .eq('id', brandId)
+        .limit(1);
+      if (data && data.length > 0 && !error) {
+        const brand = data[0] as Brand;
+        const store = loadStore();
+        if (!store.brands.some(b => b.id === brand.id)) {
+          store.brands.push(brand);
+          saveStore(store);
+        }
+        return brand;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
 }
 
 export function getBrandByAppId(appId: string): Brand | null {
@@ -636,6 +663,79 @@ export function getDevices(brandId?: string, merchantId?: string): (Device & { a
   }));
 }
 
+export async function getDevicesAsync(brandId?: string, merchantId?: string): Promise<(Device & { all_brands_count?: number })[]> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      let brandIds: string[] = [];
+      if (merchantId) {
+        const mBrands = await getBrandsAsync(merchantId);
+        brandIds = mBrands.map(b => b.id);
+      } else if (brandId) {
+        brandIds = [brandId];
+      }
+
+      if (brandIds.length > 0) {
+        const { data, error } = await supabase
+          .from('devices')
+          .select('*')
+          .in('brand_id', brandIds)
+          .order('created_at', { ascending: false });
+
+        if (data && !error) {
+          const store = loadStore();
+          for (const row of data) {
+            const dev = row as Device;
+            const idx = store.devices.findIndex(d => d.id === dev.id);
+            if (idx >= 0) {
+              store.devices[idx] = dev;
+            } else {
+              store.devices.push(dev);
+            }
+          }
+          saveStore(store);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return getDevices(brandId, merchantId);
+}
+
+export async function generateDevicePairingCodeAsync(brandId?: string, merchantId?: string): Promise<string> {
+  let targetBrandId = brandId;
+  if (!targetBrandId && merchantId) {
+    const mBrands = await getBrandsAsync(merchantId);
+    if (mBrands.length > 0) targetBrandId = mBrands[0].id;
+  }
+
+  const store = loadStore();
+  if (!targetBrandId) {
+    targetBrandId = store.brands[0]?.id || '';
+  }
+
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const tempDeviceId = 'dev_' + crypto.randomBytes(6).toString('hex');
+
+  const newDevice: Device = {
+    id: tempDeviceId,
+    brand_id: targetBrandId,
+    device_name: 'নতুন অ্যান্ড্রয়েড ফোন (অপেক্ষমাণ)',
+    pairing_code: code,
+    battery_level: 100,
+    is_charging: false,
+    network_type: 'WIFI',
+    status: 'offline',
+    app_version: '2.0.0',
+    created_at: new Date().toISOString(),
+  };
+
+  store.devices.unshift(newDevice);
+  saveStore(store);
+  await syncDeviceToSupabase(newDevice);
+  return code;
+}
+
 export function generateDevicePairingCode(brandId?: string, merchantId?: string): string {
   const store = loadStore();
   const code = Math.floor(100000 + Math.random() * 900000).toString();
@@ -650,7 +750,7 @@ export function generateDevicePairingCode(brandId?: string, merchantId?: string)
     targetBrandId = store.brands[0]?.id || '';
   }
 
-  store.devices.unshift({
+  const newDevice: Device = {
     id: tempDeviceId,
     brand_id: targetBrandId,
     device_name: 'নতুন অ্যান্ড্রয়েড ফোন (অপেক্ষমাণ)',
@@ -659,21 +759,47 @@ export function generateDevicePairingCode(brandId?: string, merchantId?: string)
     is_charging: false,
     network_type: 'WIFI',
     status: 'offline',
-    app_version: '1.2.0',
+    app_version: '2.0.0',
     created_at: new Date().toISOString(),
-  });
+  };
 
+  store.devices.unshift(newDevice);
   saveStore(store);
+  syncDeviceToSupabase(newDevice).catch(() => {});
   return code;
 }
 
-export function pairDeviceWithCode(pairingCode: string, deviceInfo: {
+export async function pairDeviceWithCodeAsync(pairingCode: string, deviceInfo: {
   device_name: string;
   sim_operator?: string;
   app_version?: string;
-}): { success: boolean; device_token?: string; brand?: Brand; all_brands_count?: number; message: string } {
+}): Promise<{ success: boolean; device_token?: string; brand?: Brand; all_brands_count?: number; message: string }> {
+  const cleanCode = pairingCode.trim();
   const store = loadStore();
-  const device = store.devices.find(d => d.pairing_code === pairingCode);
+  let device = store.devices.find(d => d.pairing_code === cleanCode);
+
+  if (!device && isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('devices')
+        .select('*')
+        .eq('pairing_code', cleanCode)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (data && data.length > 0 && !error) {
+        device = data[0] as Device;
+        const idx = store.devices.findIndex(d => d.id === device!.id);
+        if (idx >= 0) {
+          store.devices[idx] = device;
+        } else {
+          store.devices.unshift(device);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   if (!device) {
     return { success: false, message: 'ভুল পেয়ারিং কোড! অনুগ্রহ করে ড্যাশবোর্ড থেকে সঠিক কোডটি দিন।' };
   }
@@ -683,7 +809,46 @@ export function pairDeviceWithCode(pairingCode: string, deviceInfo: {
   device.device_token = token;
   device.pairing_code = undefined;
   device.sim_operator = deviceInfo.sim_operator || 'Dual SIM';
-  device.app_version = deviceInfo.app_version || '1.2.0';
+  device.app_version = deviceInfo.app_version || '2.0.0';
+  device.status = 'online';
+  device.last_heartbeat = new Date().toISOString();
+
+  saveStore(store);
+  await syncDeviceToSupabase(device);
+
+  const brand = device.brand_id ? await getBrandByIdAsync(device.brand_id) : null;
+  let brandsCount = 1;
+  if (brand?.merchant_id) {
+    const mBrands = await getBrandsAsync(brand.merchant_id);
+    brandsCount = Math.max(1, mBrands.length);
+  }
+
+  return {
+    success: true,
+    device_token: token,
+    brand: brand || undefined,
+    all_brands_count: brandsCount,
+    message: `ডিভাইসটি সফলভাবে কানেক্ট হয়েছে! এই ১টি ফোন দিয়ে আপনার সকল (${brandsCount} টি) ব্র্যান্ডের পেমেন্ট ভেরিফাই হবে।`,
+  };
+}
+
+export function pairDeviceWithCode(pairingCode: string, deviceInfo: {
+  device_name: string;
+  sim_operator?: string;
+  app_version?: string;
+}): { success: boolean; device_token?: string; brand?: Brand; all_brands_count?: number; message: string } {
+  const store = loadStore();
+  const device = store.devices.find(d => d.pairing_code === pairingCode.trim());
+  if (!device) {
+    return { success: false, message: 'ভুল পেয়ারিং কোড! অনুগ্রহ করে ড্যাশবোর্ড থেকে সঠিক কোডটি দিন।' };
+  }
+
+  const token = 'tok_dev_' + crypto.randomBytes(16).toString('hex');
+  device.device_name = deviceInfo.device_name || 'Android Phone';
+  device.device_token = token;
+  device.pairing_code = undefined;
+  device.sim_operator = deviceInfo.sim_operator || 'Dual SIM';
+  device.app_version = deviceInfo.app_version || '2.0.0';
   device.status = 'online';
   device.last_heartbeat = new Date().toISOString();
 
@@ -697,6 +862,43 @@ export function pairDeviceWithCode(pairingCode: string, deviceInfo: {
     all_brands_count: store.brands.length,
     message: `ডিভাইসটি সফলভাবে কানেক্ট হয়েছে! এই ১টি ফোন দিয়ে আপনার সকল (${store.brands.length} টি) ব্র্যান্ডের এসএমএস ভেরিফাই হবে।`,
   };
+}
+
+export async function recordDeviceHeartbeatAsync(token: string, data: {
+  battery_level?: number;
+  is_charging?: boolean;
+  network_type?: string;
+}): Promise<boolean> {
+  const store = loadStore();
+  let device = store.devices.find(d => d.device_token === token);
+
+  if (!device && isSupabaseConfigured && supabase) {
+    try {
+      const { data: rows, error } = await supabase
+        .from('devices')
+        .select('*')
+        .eq('device_token', token)
+        .limit(1);
+      if (rows && rows.length > 0 && !error) {
+        device = rows[0] as Device;
+        store.devices.unshift(device);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!device) return false;
+
+  if (data.battery_level !== undefined) device.battery_level = data.battery_level;
+  if (data.is_charging !== undefined) device.is_charging = data.is_charging;
+  if (data.network_type) device.network_type = data.network_type;
+  device.last_heartbeat = new Date().toISOString();
+  device.status = 'online';
+
+  saveStore(store);
+  await syncDeviceToSupabase(device);
+  return true;
 }
 
 export function recordDeviceHeartbeat(token: string, data: {
@@ -783,6 +985,68 @@ export function updatePaymentMethodSelection(paymentId: string, method: PaymentM
 // ====================================================================
 // SMS SYNC & MULTI-BRAND TRANSACTION VERIFICATION (1 PHONE FOR ALL BRANDS)
 // ====================================================================
+
+export async function recordIncomingSmsAsync(deviceToken: string, sender: string, rawMessage: string): Promise<{
+  success: boolean;
+  parsed: any;
+  message: string;
+}> {
+  const store = loadStore();
+  let device = store.devices.find(d => d.device_token === deviceToken);
+
+  if (!device && isSupabaseConfigured && supabase) {
+    try {
+      const { data: rows, error } = await supabase
+        .from('devices')
+        .select('*')
+        .eq('device_token', deviceToken)
+        .limit(1);
+      if (rows && rows.length > 0 && !error) {
+        device = rows[0] as Device;
+        store.devices.unshift(device);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!device) {
+    return { success: false, parsed: null, message: 'Invalid device token. Device not authorized.' };
+  }
+
+  const parsed = parseIncomingSms(sender, rawMessage);
+  const smsId = 'sms_' + crypto.randomBytes(8).toString('hex');
+
+  const newSms: RawSms = {
+    id: smsId,
+    brand_id: device.brand_id,
+    device_id: device.id,
+    sender,
+    raw_message: rawMessage,
+    provider: parsed.provider,
+    amount: parsed.amount || 0,
+    trx_id: parsed.trxId || '',
+    customer_phone: parsed.customerPhone || '',
+    is_claimed: false,
+    received_at: new Date().toISOString(),
+    created_at: new Date().toISOString(),
+  };
+
+  store.raw_sms.unshift(newSms);
+
+  device.last_heartbeat = new Date().toISOString();
+  device.status = 'online';
+
+  saveStore(store);
+  await syncRawSmsToSupabase(newSms);
+  await syncDeviceToSupabase(device);
+
+  return {
+    success: true,
+    parsed,
+    message: 'SMS successfully recorded and queued for verification',
+  };
+}
 
 export function recordIncomingSms(deviceToken: string, sender: string, rawMessage: string): {
   success: boolean;
@@ -995,6 +1259,41 @@ export function getTransactions(options?: {
   return list.slice(0, options?.limit || 50).map(p => ({
     ...p,
     brand: brandMap.get(p.brand_id),
+  }));
+}
+
+export async function getRawSmsLogsAsync(merchantId: string, brandId?: string, limit: number = 30): Promise<(RawSms & { brand_name?: string })[]> {
+  const mBrands = await getBrandsAsync(merchantId);
+  const brandIds = brandId ? [brandId] : mBrands.map(b => b.id);
+  const brandMap = new Map(mBrands.map(b => [b.id, b.name]));
+
+  if (brandIds.length === 0) return [];
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('raw_sms')
+        .select('*')
+        .in('brand_id', brandIds)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (data && !error) {
+        return data.map((s: any) => ({
+          ...s,
+          brand_name: brandMap.get(s.brand_id) || 'মার্চেন্ট ব্র্যান্ড',
+        }));
+      }
+    } catch {
+      // fallback to local
+    }
+  }
+
+  const store = loadStore();
+  const brandIdSet = new Set(brandIds);
+  const list = store.raw_sms.filter(s => brandIdSet.has(s.brand_id));
+  return list.slice(0, limit).map(s => ({
+    ...s,
+    brand_name: brandMap.get(s.brand_id) || 'মার্চেন্ট ব্র্যান্ড',
   }));
 }
 

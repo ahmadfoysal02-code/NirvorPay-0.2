@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { recordIncomingSms } from '@/lib/db';
+import { recordIncomingSmsAsync } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'sender and raw_message are required' }, { status: 400 });
     }
 
-    const result = recordIncomingSms(token, sender, raw_message);
+    const result = await recordIncomingSmsAsync(token, sender, raw_message);
 
     if (result.success) {
       return NextResponse.json({

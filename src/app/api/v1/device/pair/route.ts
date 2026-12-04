@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { pairDeviceWithCode } from '@/lib/db';
+import { pairDeviceWithCodeAsync } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = pairDeviceWithCode(String(pairing_code).trim(), {
+    const result = await pairDeviceWithCodeAsync(String(pairing_code).trim(), {
       device_name: device_name || 'Android Device',
       sim_operator,
       app_version,
