@@ -94,14 +94,15 @@ export async function getMerchantByIdAsync(id: string): Promise<Merchant | null>
 
   if (isSupabaseConfigured && supabase) {
     try {
-      const { data, error } = await supabase.from('merchants').select('*').eq('id', id).single();
-      if (data && !error) {
+      const { data, error } = await supabase.from('merchants').select('*').eq('id', id).limit(1);
+      if (data && data.length > 0 && !error) {
+        const merchantRow = data[0];
         const store = loadStore();
-        if (!store.merchants.some(x => x.id === data.id)) {
-          store.merchants.unshift(data);
+        if (!store.merchants.some(x => x.id === merchantRow.id)) {
+          store.merchants.unshift(merchantRow);
           saveStore(store);
         }
-        const { password_hash, ...safe } = data;
+        const { password_hash, ...safe } = merchantRow;
         return safe as Merchant;
       }
     } catch {
@@ -204,19 +205,21 @@ export async function registerMerchantAsync(data: {
     return { success: false, message: 'এই ইমেইল ঠিকানা দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করুন।' };
   }
 
-  // 2. Check Supabase cloud store to prevent cross-device duplicate signups
+  // 2. Check Supabase cloud store strictly (1 email = 1 account)
   if (isSupabaseConfigured && supabase) {
-    try {
-      const { data: supaMerchant } = await supabase
-        .from('merchants')
-        .select('id, email')
-        .ilike('email', cleanEmail)
-        .limit(1);
-      if (supaMerchant && supaMerchant.length > 0) {
-        return { success: false, message: 'এই ইমেইল ঠিকানা দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করুন।' };
-      }
-    } catch (e) {
-      console.warn('[registerMerchantAsync supa check non-fatal]:', e);
+    const { data: supaMerchant, error: checkErr } = await supabase
+      .from('merchants')
+      .select('id, email')
+      .eq('email', cleanEmail)
+      .limit(1);
+
+    if (checkErr) {
+      console.error('[registerMerchantAsync supa check error]:', checkErr);
+      return { success: false, message: 'সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।' };
+    }
+
+    if (supaMerchant && supaMerchant.length > 0) {
+      return { success: false, message: 'এই ইমেইল ঠিকানা দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করুন।' };
     }
   }
 
@@ -239,15 +242,17 @@ export async function registerMerchantAsync(data: {
     created_at: now,
   };
 
+  // CRUCIAL: Strictly persist to Supabase FIRST before accepting registration!
+  const syncRes = await syncMerchantToSupabase(newMerchant);
+  if (!syncRes.ok) {
+    if (syncRes.duplicate) {
+      return { success: false, message: 'এই ইমেইল ঠিকানা দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করুন।' };
+    }
+    return { success: false, message: 'অ্যাকাউন্ট ডাটাবেজে সংরক্ষণ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।' };
+  }
+
   store.merchants.unshift(newMerchant);
   saveStore(store);
-
-  // CRUCIAL FOR CROSS-DEVICE & CLOUDFLARE WORKERS: Strictly await Supabase write!
-  try {
-    await syncMerchantToSupabase(newMerchant);
-  } catch (syncErr) {
-    console.error('[registerMerchantAsync syncMerchant error]:', syncErr);
-  }
 
   // Automatically create and sync their first brand store
   try {
@@ -380,28 +385,24 @@ export async function authenticateMerchantAsync(identifier: string, password: st
   const cleanPassword = password.trim();
   const phoneOnly = normalizePhoneNumber(identifier);
 
-  // 1. Check local cache
-  const localRes = authenticateMerchant(cleanId, cleanPassword);
-  if (localRes.success) return localRes;
-
-  // 2. Query Supabase cloud directly (support email or phone)
+  // 1. Always check Supabase cloud first when configured (authoritative persistent store)
   if (isSupabaseConfigured && supabase) {
     try {
       let query = supabase.from('merchants').select('*');
 
       if (cleanId.includes('@')) {
-        query = query.ilike('email', cleanId);
+        query = query.eq('email', cleanId);
       } else if (phoneOnly.length >= 10) {
-        query = query.or(`phone.eq.${phoneOnly},phone.eq.+88${phoneOnly},phone.eq.88${phoneOnly},email.ilike.${cleanId}`);
+        query = query.or(`phone.eq.${phoneOnly},phone.eq.+88${phoneOnly},phone.eq.88${phoneOnly},email.eq.${cleanId}`);
       } else {
-        query = query.ilike('email', cleanId);
+        query = query.eq('email', cleanId);
       }
 
       const { data, error } = await query
         .order('created_at', { ascending: false })
-        .limit(5);
+        .limit(10);
 
-      if (data && data.length > 0) {
+      if (data && data.length > 0 && !error) {
         for (const merchantRow of data) {
           if (merchantRow.password_hash) {
             const isValid = verifyPassword(cleanPassword, merchantRow.password_hash);
@@ -430,7 +431,8 @@ export async function authenticateMerchantAsync(identifier: string, password: st
     }
   }
 
-  return { success: false, message: 'ইমেইল/মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।' };
+  // 2. Fallback to local cache
+  return authenticateMerchant(cleanId, cleanPassword);
 }
 
 export function getMerchantSubscription(merchantId: string) {

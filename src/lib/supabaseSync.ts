@@ -6,19 +6,33 @@ import { PaymentRequest, RawSms, Device, Brand, Merchant } from './types';
  * Ensures zero-latency for local users while mirroring all real-time events to Supabase Cloud
  */
 
-export async function syncMerchantToSupabase(merchant: Merchant & { password_hash?: string }) {
-  if (!isSupabaseConfigured || !supabase) return;
+export async function syncMerchantToSupabase(
+  merchant: Merchant & { password_hash?: string }
+): Promise<{ ok: boolean; duplicate?: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: true };
+  }
   try {
-    await supabase.from('merchants').upsert({
+    const { error } = await supabase.from('merchants').upsert({
       id: merchant.id,
-      email: merchant.email,
+      email: merchant.email.trim().toLowerCase(),
       name: merchant.name,
       phone: merchant.phone || null,
-      password_hash: merchant.password_hash || 'hash_secure_default',
+      password_hash: merchant.password_hash || '',
       created_at: merchant.created_at,
     });
-  } catch (err) {
+    if (error) {
+      console.error('[Supabase Upsert Error - Merchant]:', error);
+      return {
+        ok: false,
+        duplicate: error.code === '23505',
+        error: error.message,
+      };
+    }
+    return { ok: true };
+  } catch (err: any) {
     console.error('[Supabase Sync Error - Merchant]:', err);
+    return { ok: false, error: err?.message || 'Supabase sync error' };
   }
 }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateMerchantAsync } from '@/lib/db';
-import { createSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { createSessionToken, getSessionCookieOptions } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,16 +32,9 @@ export async function POST(req: NextRequest) {
       token,
     });
 
-    const isHttps = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
-
     response.cookies.set({
-      name: SESSION_COOKIE_NAME,
+      ...getSessionCookieOptions(req, 30 * 24 * 60 * 60),
       value: token,
-      httpOnly: true,
-      secure: isHttps,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 30 * 24 * 60 * 60, // 30 days
     });
 
     return response;

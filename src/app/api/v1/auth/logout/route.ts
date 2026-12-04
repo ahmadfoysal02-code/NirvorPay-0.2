@@ -1,22 +1,18 @@
-import { NextResponse } from 'next/server';
-import { SESSION_COOKIE_NAME } from '@/lib/auth';
+import { NextRequest, NextResponse } from 'next/server';
+import { getSessionCookieOptions, SESSION_COOKIE_NAME } from '@/lib/auth';
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   const response = NextResponse.json({
     success: true,
     message: 'সফলভাবে লগআউট হয়েছে।',
   });
 
-  // Expire session cookie
+  // Expire session cookie (both domain-scoped and host-only)
   response.cookies.set({
-    name: SESSION_COOKIE_NAME,
+    ...getSessionCookieOptions(req, 0),
     value: '',
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 0,
   });
+  response.cookies.delete(SESSION_COOKIE_NAME);
 
   return response;
 }

@@ -7,6 +7,21 @@ import { Merchant } from './types';
 const SESSION_SECRET = process.env.SESSION_SECRET || 'nirvor_pay_secure_secret_key_bangladesh_2026';
 export const SESSION_COOKIE_NAME = 'nirvor_session';
 
+export function getSessionCookieOptions(req: NextRequest, maxAge: number = 30 * 24 * 60 * 60) {
+  const isHttps = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
+  const host = (req.headers.get('host') || req.nextUrl.hostname || '').split(':')[0].toLowerCase();
+  const domain = host === 'nirvorpay.xyz' || host.endsWith('.nirvorpay.xyz') ? '.nirvorpay.xyz' : undefined;
+  return {
+    name: SESSION_COOKIE_NAME,
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge,
+    ...(domain ? { domain } : {}),
+  };
+}
+
 /**
  * Hash password securely with salt using PBKDF2
  */
