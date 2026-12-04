@@ -29,7 +29,16 @@ import {
   Plus,
   LogOut,
   ExternalLink,
-  KeyRound
+  KeyRound,
+  LayoutDashboard,
+  Smartphone,
+  ShieldCheck,
+  Menu,
+  X,
+  BatteryCharging,
+  Wifi,
+  WifiOff,
+  Store
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import TopSlideBanner from '@/components/TopSlideBanner';
@@ -45,7 +54,10 @@ import {
 } from '@/lib/siteSettingsTypes';
 
 export default function SuperAdminPage() {
-  const [activeTab, setActiveTab] = useState<'banner' | 'merchants' | 'branding'>('banner');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'devices' | 'branding' | 'security'
+  >('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>('');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -479,128 +491,354 @@ export default function SuperAdminPage() {
     return matchesSearch && m.subscription_status === statusFilter;
   });
 
+  const sidebarItems: {
+    id: 'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'devices' | 'branding' | 'security';
+    label: string;
+    icon: any;
+    badge?: string;
+  }[] = [
+    { id: 'overview', label: 'ওভারভিউ ড্যাশবোর্ড', icon: LayoutDashboard },
+    { id: 'image_banner', label: 'ইমেজ স্লাইড ব্যানার', icon: ImageIcon, badge: `${imageSlides.filter(s => s.is_active !== false).length}` },
+    { id: 'top_banner', label: 'টপ অ্যানাউন্সমেন্ট বার', icon: Megaphone, badge: `${slides.filter(s => s.is_active !== false).length}` },
+    { id: 'merchants', label: 'মার্চেন্ট ও সাবস্ক্রিপশন', icon: Users, badge: `${data?.stats?.total_merchants ?? 0}` },
+    { id: 'devices', label: 'কানেক্টেড ডিভাইস', icon: Smartphone, badge: `${data?.stats?.online_devices ?? 0} অনলাইন` },
+    { id: 'branding', label: 'ইমেজ লোগো ও ব্র্যান্ডিং', icon: Palette },
+    { id: 'security', label: 'পিন কোড ও নিরাপত্তা', icon: ShieldCheck },
+  ];
+
+  const activeMenuLabel = sidebarItems.find((i) => i.id === activeTab)?.label || 'সুপার অ্যাডমিন';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-white">
-      
-      {/* Top Admin Header */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-4 sm:px-8 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="group">
-              <BrandLogo variant="dark" size="sm" />
-            </Link>
-            <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              Super Admin
-            </span>
-          </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-white flex">
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {adminEmail && (
-              <span className="hidden md:inline-block text-xs text-slate-400 font-mono px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800">
-                {adminEmail}
-              </span>
-            )}
-            <button
-              onClick={() => { fetchAdminData(); fetchBrandingData(); }}
-              className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center gap-1.5 text-xs font-semibold"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">রিফ্রেশ</span>
-            </button>
-
-            <Link
-              href="/"
-              target="_blank"
-              className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">হোমপেজ দেখুন</span>
-            </Link>
-
-            <button
-              onClick={() => setShowPinModal(true)}
-              className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-colors flex items-center gap-1.5"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">পিন পরিবর্তন</span>
-            </button>
-
-            <button
-              onClick={handleAdminLogout}
-              className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 transition-colors flex items-center gap-1.5"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>লগআউট</span>
-            </button>
-          </div>
+      {/* Desktop Fixed Left Sidebar Menu Bar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-slate-900 border-r border-slate-800 z-40">
+        <div className="p-6 border-b border-slate-800 flex items-center justify-between gap-2">
+          <Link href="/" className="group">
+            <BrandLogo variant="dark" size="sm" />
+          </Link>
+          <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
+            Admin
+          </span>
         </div>
-      </header>
 
-      {/* Global Admin Toast */}
-      {toastMsg && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 mt-4">
-          <div className={`p-4 rounded-2xl flex items-center justify-between gap-3 text-xs font-bold border ${
-            toastMsg.type === 'success' 
-              ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300' 
-              : 'bg-rose-950/60 border-rose-800/80 text-rose-300'
-          }`}>
-            <div className="flex items-center gap-2">
-              {toastMsg.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-rose-400" />}
-              <span>{toastMsg.text}</span>
+        <nav className="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
+          {sidebarItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+                  isActive
+                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/50'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                }`}
+              >
+                <span className="flex items-center gap-3 truncate">
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge !== undefined && (
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-slate-800 space-y-2">
+          <Link
+            href="/"
+            target="_blank"
+            className="w-full px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold flex items-center justify-between transition-colors"
+          >
+            <span>লাইভ হোমপেজ দেখুন</span>
+            <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+          </Link>
+
+          <Link
+            href="/dashboard"
+            className="w-full px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold flex items-center justify-between transition-colors"
+          >
+            <span>মার্চেন্ট প্যানেল</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleAdminLogout}
+            className="w-full px-4 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>সুপার অ্যাডমিন লগআউট</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 flex flex-col z-10 h-full">
+            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BrandLogo variant="dark" size="sm" />
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                  Admin
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-2 rounded-xl bg-slate-800 text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <button onClick={() => setToastMsg(null)} className="opacity-70 hover:opacity-100">✕</button>
-          </div>
+
+            <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
+              {sidebarItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+                      isActive
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.badge !== undefined && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-slate-800 space-y-2">
+              <Link
+                href="/"
+                target="_blank"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 text-slate-300 border border-slate-800 text-xs font-bold flex items-center justify-between"
+              >
+                <span>হোমপেজ দেখুন</span>
+                <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="w-full px-4 py-2.5 rounded-xl bg-rose-950/60 text-rose-300 border border-rose-800/70 text-xs font-bold flex items-center justify-center gap-2"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>লগআউট</span>
+              </button>
+            </div>
+          </aside>
         </div>
       )}
 
-      {/* Admin Tab Switcher */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-          <button
-            onClick={() => setActiveTab('banner')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-              activeTab === 'banner'
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <Megaphone className="w-4 h-4" />
-            <span>স্লাইড ব্যানার কন্ট্রোল</span>
-          </button>
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-72 flex flex-col min-w-0">
 
-          <button
-            onClick={() => setActiveTab('merchants')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-              activeTab === 'merchants'
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>মার্চেন্ট ও সাবস্ক্রিপশন</span>
-          </button>
+        {/* Sticky Top Action Bar */}
+        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-4 sm:px-8 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="lg:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200"
+                aria-label="Open admin menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="truncate">
+                <h1 className="text-base sm:text-lg font-extrabold text-white truncate">{activeMenuLabel}</h1>
+                <p className="text-[11px] text-slate-400 hidden sm:block">নির্ভর পে সুপার অ্যাডমিন কন্ট্রোল সেন্টার</p>
+              </div>
+            </div>
 
-          <button
-            onClick={() => setActiveTab('branding')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-              activeTab === 'branding'
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <ImageIcon className="w-4 h-4" />
-            <span>ইমেজ লোগো সেটিংস</span>
-          </button>
-        </div>
-      </div>
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {adminEmail && (
+                <span className="hidden md:inline-block text-xs text-slate-400 font-mono px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800">
+                  {adminEmail}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => { fetchAdminData(); fetchBrandingData(); }}
+                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">রিফ্রেশ</span>
+              </button>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+              <button
+                type="button"
+                onClick={() => setActiveTab('security')}
+                className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-colors flex items-center gap-1.5"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">পিন পরিবর্তন</span>
+              </button>
 
-        {/* ================= TAB 0: HOMEPAGE SLIDE BANNERS CONTROL ================= */}
-        {activeTab === 'banner' && (
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 transition-colors flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">লগআউট</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Global Admin Toast */}
+        {toastMsg && (
+          <div className="max-w-6xl w-full mx-auto px-4 sm:px-8 mt-4">
+            <div className={`p-4 rounded-2xl flex items-center justify-between gap-3 text-xs font-bold border ${
+              toastMsg.type === 'success' 
+                ? 'bg-emerald-950/60 border-emerald-800/80 text-emerald-300' 
+                : 'bg-rose-950/60 border-rose-800/80 text-rose-300'
+            }`}>
+              <div className="flex items-center gap-2">
+                {toastMsg.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-rose-400" />}
+                <span>{toastMsg.text}</span>
+              </div>
+              <button onClick={() => setToastMsg(null)} className="opacity-70 hover:opacity-100">✕</button>
+            </div>
+          </div>
+        )}
+
+        <main className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-8 flex-1">
+
+        {/* ================= TAB: OVERVIEW ================= */}
+        {activeTab === 'overview' && (
           <div className="space-y-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-3">
+                  <span>মোট মার্চেন্ট</span>
+                  <Users className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="text-3xl font-black text-white">{data?.stats?.total_merchants || 0}</div>
+                <div className="text-[11px] text-slate-500 mt-1">নিবন্ধিত অ্যাকাউন্ট</div>
+              </div>
 
-            {/* PART A: HEADER-BELOW IMAGE SLIDE BANNER (PRIMARY USER REQUEST) */}
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-3">
+                  <span>মোট ব্র্যান্ড / স্টোর</span>
+                  <Store className="w-4 h-4 text-amber-400" />
+                </div>
+                <div className="text-3xl font-black text-amber-400">{data?.stats?.total_brands || 0}</div>
+                <div className="text-[11px] text-slate-500 mt-1">সক্রিয় স্টোর ও API</div>
+              </div>
+
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-3">
+                  <span>কানেক্টেড ডিভাইস</span>
+                  <Smartphone className="w-4 h-4 text-cyan-400" />
+                </div>
+                <div className="text-3xl font-black text-cyan-400">
+                  {data?.stats?.online_devices || 0} / {data?.stats?.total_devices || 0}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1">অনলাইন / মোট ফোন</div>
+              </div>
+
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6">
+                <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-3">
+                  <span>মোট ভলিউম</span>
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="text-3xl font-black text-emerald-400">
+                  ৳{(data?.stats?.total_volume || 0).toLocaleString()}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1">{data?.stats?.total_orders || 0}টি অর্ডার</div>
+              </div>
+            </div>
+
+            {/* Quick Navigation Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('image_banner')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <ImageIcon className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>ইমেজ স্লাইড ব্যানার</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  হেডারের নিচের ইমেজ স্লাইডার আপলোড ও পরিবর্তন করুন
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('merchants')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <Users className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>মার্চেন্ট ও সাবস্ক্রিপশন</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  মার্চেন্টদের প্যাকেজ, স্ট্যাটাস ও ট্রায়াল দিন ম্যানেজ করুন
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('devices')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>কানেক্টেড ডিভাইস মনিটর</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  সব পেয়ার্ড অ্যান্ড্রয়েড ফোনের অনলাইন স্ট্যাটাস ও ব্যাটারি দেখুন
+                </p>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB: HEADER-BELOW IMAGE SLIDE BANNER ================= */}
+        {activeTab === 'image_banner' && (
+          <div className="space-y-6">
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -821,15 +1059,21 @@ export default function SuperAdminPage() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
 
-            {/* PART B: TOP ANNOUNCEMENT BAR */}
-            <div className="pt-6 border-t border-slate-800 space-y-5">
-              <div>
-                <h3 className="text-base font-bold text-slate-200 flex items-center gap-2">
-                  <Megaphone className="w-4 h-4 text-amber-400" />
-                  <span>সবার উপরের টেক্সট অ্যানাউন্সমেন্ট স্লাইড বার</span>
-                </h3>
-              </div>
+        {/* ================= TAB: TOP TEXT ANNOUNCEMENT SLIDE BAR ================= */}
+        {activeTab === 'top_banner' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+                <Megaphone className="w-5 h-5 text-amber-400" />
+                <span>সবার উপরের টেক্সট অ্যানাউন্সমেন্ট স্লাইড বার</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                ওয়েবসাইটের একদম উপরে (হেডারের উপরে) ঘূর্ণায়মান টেক্সট অ্যানাউন্সমেন্ট বার নিয়ন্ত্রণ করুন
+              </p>
+            </div>
               {/* Live Preview */}
               <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
@@ -1040,7 +1284,6 @@ export default function SuperAdminPage() {
                 ))
               )}
             </div>
-          </div>
           </div>
         )}
         
@@ -1402,7 +1645,138 @@ export default function SuperAdminPage() {
           </div>
         )}
 
+        {/* ================= TAB: CONNECTED DEVICES MONITOR ================= */}
+        {activeTab === 'devices' && (
+          <div className="space-y-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
+              <div className="p-6 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Smartphone className="w-5 h-5 text-cyan-400" />
+                    <span>সকল কানেক্টেড অ্যান্ড্রয়েড ডিভাইস ({(data?.devices || []).length})</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1">প্রতিটি পেয়ার্ড ফোনের লাইভ স্ট্যাটাস, ব্যাটারি ও অ্যাপ ভার্সন</p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-800">
+                    <tr>
+                      <th className="px-6 py-4">ডিভাইসের নাম</th>
+                      <th className="px-6 py-4">স্ট্যাটাস</th>
+                      <th className="px-6 py-4">ব্যাটারি / নেটওয়ার্ক</th>
+                      <th className="px-6 py-4">অ্যাপ ভার্সন</th>
+                      <th className="px-6 py-4">সর্বশেষ হার্টবিট</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 font-medium">
+                    {(data?.devices || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
+                          কোনো ডিভাইস পাওয়া যায়নি।
+                        </td>
+                      </tr>
+                    ) : (
+                      (data?.devices || []).map((dev: any) => (
+                        <tr key={dev.id} className="hover:bg-slate-800/30 transition-colors">
+                          <td className="px-6 py-4">
+                            <div className="font-bold text-white text-sm">{dev.device_name || 'Android Sync Phone'}</div>
+                            <div className="text-[11px] text-slate-500 font-mono">{dev.brand_id || '-'}</div>
+                          </td>
+                          <td className="px-6 py-4">
+                            {dev.status === 'online' ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                <Wifi className="w-3 h-3" />
+                                <span>অনলাইন</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                                <WifiOff className="w-3 h-3" />
+                                <span>অফলাইন</span>
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-slate-300">
+                            <div className="flex items-center gap-2">
+                              <BatteryCharging className="w-3.5 h-3.5 text-amber-400" />
+                              <span>{dev.battery_level ?? 100}% • {dev.network_type || 'WIFI'}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 font-mono text-emerald-400 font-bold">
+                            v{dev.app_version || '2.0.0'}
+                          </td>
+                          <td className="px-6 py-4 text-slate-400">
+                            {dev.last_heartbeat ? new Date(dev.last_heartbeat).toLocaleString('bn-BD') : 'এখনো আসেনি'}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB: ADMIN PIN & SECURITY ================= */}
+        {activeTab === 'security' && (
+          <div className="max-w-xl space-y-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
+                  <span>সুপার অ্যাডমিন পিন কোড ও নিরাপত্তা</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  সুপার অ্যাডমিন প্যানেল পিন কোড দিয়ে লক করা আছে। এখান থেকে আপনার পিন পরিবর্তন করতে পারবেন।
+                </p>
+              </div>
+
+              <form onSubmit={handleChangeAdminPin} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-300 font-bold mb-1.5">বর্তমান পিন কোড:</label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    required
+                    value={currentPinInput}
+                    onChange={(e) => setCurrentPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                    placeholder="বর্তমান পিন"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-mono text-sm tracking-widest"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold mb-1.5">নতুন পিন কোড (৪–১২ সংখ্যা):</label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    required
+                    minLength={4}
+                    maxLength={12}
+                    value={newPinInput}
+                    onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                    placeholder="নতুন পিন দিন"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-mono text-sm tracking-widest"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingPin}
+                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-900/40 transition-all flex items-center justify-center gap-2"
+                >
+                  {savingPin ? <RefreshCw className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                  <span>নতুন পিন সেভ করুন</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
       </main>
+      </div>
 
       {/* Subscription Plan Modify Modal */}
       {selectedMerchant && (
