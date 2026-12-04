@@ -723,7 +723,7 @@ export default function LandingPage() {
               <Link href="/refund" className="hover:text-slate-300 transition-colors">Refund Policy</Link>
             </div>
             <p>
-              &copy; {new Date().getFullYear()} Nirvor Pay (nirvorpaybd.com). All rights reserved.
+              &copy; {new Date().getFullYear()} Nirvor Pay (nirvorpay.xyz). All rights reserved.
             </p>
           </div>
         </div>

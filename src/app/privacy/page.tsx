@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
               গোপনীয়তা নীতিমালা (Privacy Policy)
             </h1>
             <p className="text-slate-500 text-sm">
-              নির্ভর পে (nirvorpaybd.com) ব্যবহারকারী মার্চেন্ট ও গ্রাহকদের তথ্যের সর্বোচ্চ সুরক্ষা নিশ্চিত করে।
+              নির্ভর পে (nirvorpay.xyz) ব্যবহারকারী মার্চেন্ট ও গ্রাহকদের তথ্যের সর্বোচ্চ সুরক্ষা নিশ্চিত করে।
             </p>
           </div>
 
@@ -99,11 +99,11 @@ export default function PrivacyPolicyPage() {
               <p className="text-xs text-slate-500">আমাদের প্রাইভেসি ও সিকিউরিটি টিমের সাথে সরাসরি যোগাযোগ করুন।</p>
             </div>
             <a
-              href="mailto:support@nirvorpaybd.com"
+              href="mailto:support@nirvorpay.xyz"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-emerald-700 px-4 py-2.5 rounded-xl transition-colors"
             >
               <Mail className="w-3.5 h-3.5" />
-              <span>support@nirvorpaybd.com</span>
+              <span>support@nirvorpay.xyz</span>
             </a>
           </div>
 

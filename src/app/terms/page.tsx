@@ -26,7 +26,7 @@ export default function TermsPage() {
           <div className="border-b border-slate-100 pb-6 space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200">
               <Scale className="w-3.5 h-3.5" />
-              <span>Terms of Service • nirvorpaybd.com</span>
+              <span>Terms of Service • nirvorpay.xyz</span>
             </div>
             <h1 className="text-3xl font-extrabold text-slate-950 tracking-tight">
               ব্যবহারের সাধারণ শর্তাবলী (Terms of Service)

@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: Nirvor Pay - WooCommerce Payment Gateway
- * Plugin URI: https://nirvorpaybd.com
+ * Plugin URI: https://nirvorpay.xyz
  * Description: Automated bKash, Nagad, Rocket & Upay Personal and Merchant Payment Gateway for WooCommerce in Bangladesh.
  * Version: 1.0.0
  * Author: Nirvor Pay Team
- * Author URI: https://nirvorpaybd.com
+ * Author URI: https://nirvorpay.xyz
  * Text Domain: nirvor-pay
  * Domain Path: /languages
  * Requires at least: 5.6
@@ -45,7 +45,7 @@ function nirvor_pay_init_gateway_class() {
             $this->enabled      = $this->get_option('enabled');
             $this->app_id       = $this->get_option('app_id');
             $this->secret_key   = $this->get_option('secret_key');
-            $this->api_endpoint = $this->get_option('api_endpoint', 'https://nirvor-pay.ahmadfoysal02.workers.dev');
+            $this->api_endpoint = $this->get_option('api_endpoint', 'https://nirvorpay.xyz');
 
             // Save admin options
             add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
@@ -78,8 +78,8 @@ function nirvor_pay_init_gateway_class() {
                 'api_endpoint' => array(
                     'title'       => __('Nirvor Pay API Endpoint', 'nirvor-pay'),
                     'type'        => 'text',
-                    'description' => __('নির্ভর পে সার্ভারের URL (যেমন: https://nirvorpaybd.com বা https://nirvor-pay.ahmadfoysal02.workers.dev)', 'nirvor-pay'),
-                    'default'     => 'https://nirvor-pay.ahmadfoysal02.workers.dev',
+                    'description' => __('নির্ভর পে সার্ভারের URL (যেমন: https://nirvorpay.xyz)', 'nirvor-pay'),
+                    'default'     => 'https://nirvorpay.xyz',
                 ),
                 'app_id' => array(
                     'title'       => __('Brand App ID', 'nirvor-pay'),

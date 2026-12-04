@@ -199,7 +199,7 @@ export default function DownloadAppPage() {
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
             <h4 className="font-bold text-sm text-slate-900">অ্যাপটি কি গুগল প্লে-স্টোরে পাওয়া যাবে?</h4>
             <p className="text-xs text-slate-600 leading-relaxed">
-              গুগল প্লে-স্টোরের বর্তমান পলিসি অনুযায়ী ব্যাকগ্রাউন্ড এসএমএস রিডিং পারমিশন থার্ড-পার্টি ফিনটেককে সহজে অ্যাপ্রুভ করে না। তাই বিশ্বের অন্যান্য বড় অল্টারনেটিভ গেটওয়ের মতো নির্ভর পে অ্যাপটি মার্চেন্টদের সরাসরি অফিশিয়াল ওয়েবসাইট (`nirvorpaybd.com`) থেকেই নিরাপদ APK আকারে সরবরাহ করা হয়।
+              গুগল প্লে-স্টোরের বর্তমান পলিসি অনুযায়ী ব্যাকগ্রাউন্ড এসএমএস রিডিং পারমিশন থার্ড-পার্টি ফিনটেককে সহজে অ্যাপ্রুভ করে না। তাই বিশ্বের অন্যান্য বড় অল্টারনেটিভ গেটওয়ের মতো নির্ভর পে অ্যাপটি মার্চেন্টদের সরাসরি অফিশিয়াল ওয়েবসাইট (`nirvorpay.xyz`) থেকেই নিরাপদ APK আকারে সরবরাহ করা হয়।
             </p>
           </div>
 
@@ -220,7 +220,7 @@ export default function DownloadAppPage() {
           <Link href="/refund" className="hover:text-white transition-colors">Refund Policy</Link>
           <Link href="/dashboard" className="hover:text-white transition-colors">মার্চেন্ট ড্যাশবোর্ড</Link>
         </div>
-        <p className="text-slate-500">&copy; {new Date().getFullYear()} Nirvor Pay (nirvorpaybd.com). All rights reserved.</p>
+        <p className="text-slate-500">&copy; {new Date().getFullYear()} Nirvor Pay (nirvorpay.xyz). All rights reserved.</p>
       </footer>
 
     </div>

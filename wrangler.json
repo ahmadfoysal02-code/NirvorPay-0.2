@@ -9,7 +9,7 @@
     "binding": "ASSETS"
   },
   "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://nirvorpaybd.com",
+    "NEXT_PUBLIC_APP_URL": "https://nirvorpay.xyz",
     "SUPABASE_URL": "https://xxsbdzwynckrexuaazkf.supabase.co",
     "NEXT_PUBLIC_SUPABASE_URL": "https://xxsbdzwynckrexuaazkf.supabase.co",
     "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4c2Jkend5bmNrcmV4dWFhemtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzE1ODQsImV4cCI6MjExMTM0NzU4NH0.ZUa9zVP_JTBYsdKZC85IZ4Oe8bGNd9Upjz8PuEKw4T8",
