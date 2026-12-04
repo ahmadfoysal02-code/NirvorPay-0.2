@@ -1,26 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getSessionFromRequest, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { getMerchantByIdAsync } from '@/lib/db';
+
+function unauthenticatedResponse(message?: string) {
+  const res = NextResponse.json(
+    {
+      success: false,
+      authenticated: false,
+      merchant: null,
+      ...(message ? { message } : {}),
+    },
+    { status: 401 }
+  );
+  res.cookies.delete(SESSION_COOKIE_NAME);
+  return res;
+}
 
 export async function GET(req: NextRequest) {
   try {
     const session = getSessionFromRequest(req);
     if (!session || !session.merchantId) {
-      return NextResponse.json({
-        success: false,
-        authenticated: false,
-        merchant: null,
-      }, { status: 401 });
+      return unauthenticatedResponse();
     }
 
     const merchant = await getMerchantByIdAsync(session.merchantId);
     if (!merchant) {
-      return NextResponse.json({
-        success: false,
-        authenticated: false,
-        merchant: null,
-        message: 'মার্চেন্ট পাওয়া যায়নি।',
-      }, { status: 401 });
+      return unauthenticatedResponse('মার্চেন্ট পাওয়া যায়নি।');
     }
 
     return NextResponse.json({

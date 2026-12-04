@@ -14,5 +14,5 @@ export const APP_CONFIG = {
     nagadPersonal: '01755123456',
     recipientName: 'Nirvor Pay Billing',
   },
-  appVersion: '1.2.0',
+  appVersion: '2.0.0',
 };

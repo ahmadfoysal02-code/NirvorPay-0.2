@@ -53,7 +53,7 @@ export default function DownloadAppPage() {
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200">
             <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v1.2.0 (Latest)</span>
+            <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v2.0.0 (Play Protect Safe)</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-950 tracking-tight leading-[1.2]">
@@ -72,7 +72,7 @@ export default function DownloadAppPage() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base px-8 py-4 rounded-2xl shadow-xl shadow-emerald-600/30 transition-all hover:-translate-y-0.5 group"
             >
               <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
-              <span>APK ডাউনলোড করুন (v1.2.0)</span>
+              <span>APK ডাউনলোড করুন (v2.0.0)</span>
             </a>
 
             <Link
@@ -86,9 +86,9 @@ export default function DownloadAppPage() {
 
           {/* App Specs */}
           <div className="flex flex-wrap items-center justify-center gap-6 pt-4 text-xs font-medium text-slate-500">
-            <span>📦 ফাইল সাইজ: <strong>৪.২ MB</strong></span>
+            <span>📦 ফাইল সাইজ: <strong>৪.৬ MB</strong></span>
             <span>📱 সাপোর্ট: <strong>Android 8.0 বা তদূর্ধ্ব</strong></span>
-            <span>🛡️ সুরক্ষা: <strong>Google Play Protect নিরাপদ</strong></span>
+            <span>🛡️ সুরক্ষা: <strong>SMS পারমিশন মুক্ত • রিলিজ সাইনড</strong></span>
             <span>⚡ ব্যাটারি ড্রেন: <strong>১% এরও কম (Optimized)</strong></span>
           </div>
 
@@ -125,9 +125,9 @@ export default function DownloadAppPage() {
             <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 font-bold flex items-center justify-center text-base">
               ২
             </div>
-            <h3 className="font-bold text-lg text-slate-900">এসএমএস পারমিশন চালু করুন</h3>
+            <h3 className="font-bold text-lg text-slate-900">নোটিফিকেশন অ্যাক্সেস চালু করুন</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              অ্যাপটি চালু করার সাথে সাথে <strong>Receive SMS</strong> এবং <strong>Notifications</strong> পারমিশন চাইবে। এগুলোতে <strong>"Allow"</strong> করুন। নির্ভর পে কেবল bKash (16247) ও Nagad (16167) এর এসএমএস ছাড়া অন্য কোনো পার্সোনাল চ্যাট পড়ে না।
+              অ্যাপটি চালু করে <strong>"নোটিফিকেশন অ্যাক্সেস চালু করুন"</strong> বাটনে চাপ দিন এবং সেটিংস থেকে <strong>নির্ভর পে সিঙ্ক</strong>-এর অনুমতি অন করুন। আধুনিক নোটিফিকেশন সিঙ্ক প্রযুক্তি ব্যবহার করায় কোনো ঝুঁকিপূর্ণ SMS রিড পারমিশনের প্রয়োজন হয় না।
             </p>
           </div>
 

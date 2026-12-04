@@ -201,13 +201,13 @@ export default function LandingPage() {
 
               {/* CTA Buttons */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
-                <Link
+                <a
                   href="/dashboard"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-4 rounded-xl text-base shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5"
                 >
                   <span>মার্চেন্ট প্যানেলে যান</span>
                   <ArrowRight className="w-5 h-5" />
-                </Link>
+                </a>
                 <Link
                   href="/docs"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold px-6 py-4 rounded-xl text-base transition-all"

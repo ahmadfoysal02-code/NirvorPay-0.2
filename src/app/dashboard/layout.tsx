@@ -33,33 +33,43 @@ export default function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [onlineDevices, setOnlineDevices] = useState(0);
   const [merchant, setMerchant] = useState<any>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  const redirectToLogin = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('nirvor_token');
+      sessionStorage.removeItem('nirvor_token');
+      window.location.replace('/login');
+    }
+  };
 
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('nirvor_token') : null;
     const authHeaders: Record<string, string> = {};
     if (token) authHeaders['Authorization'] = `Bearer ${token}`;
 
-    // Check merchant profile first
+    // Check merchant profile first — never render dashboard until confirmed
     fetch('/api/v1/auth/me', {
       headers: authHeaders,
       credentials: 'include',
     })
       .then(r => {
         if (!r.ok || r.status === 401) {
-          window.location.href = '/login';
+          redirectToLogin();
           return null;
         }
         return r.json();
       })
       .then(d => {
         if (!d || !d.authenticated || !d.merchant) {
-          window.location.href = '/login';
+          redirectToLogin();
         } else {
           setMerchant(d.merchant);
+          setAuthChecked(true);
         }
       })
       .catch(() => {
-        window.location.href = '/login';
+        redirectToLogin();
       });
 
     // Check device status
@@ -99,6 +109,15 @@ export default function DashboardLayout({
     { label: 'মোবাইল অ্যাপ APK ডাউনলোড', href: '/download', icon: Download },
     { label: 'ডেভেলপার API ও প্লাগইন', href: '/dashboard/docs', icon: BookOpen },
   ];
+
+  if (!authChecked || !merchant) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
+        <div className="w-9 h-9 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin" />
+        <p className="text-sm text-slate-300 font-medium">অ্যাকাউন্ট যাচাই করা হচ্ছে...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
@@ -180,7 +199,16 @@ export default function DashboardLayout({
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
-              return (
+              if (!authChecked || !merchant) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
+        <div className="w-9 h-9 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin" />
+        <p className="text-sm text-slate-300 font-medium">অ্যাকাউন্ট যাচাই করা হচ্ছে...</p>
+      </div>
+    );
+  }
+
+  return (
                 <Link
                   key={item.href}
                   href={item.href}
