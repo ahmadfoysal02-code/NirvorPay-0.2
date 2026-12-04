@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center_horizontal"
+    android:background="#F8FAFC">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="নির্ভর পে সিঙ্ক"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:textColor="#0F172A"
+        android:layout_marginTop="32dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="বিকাশ, নগদ ও রকেট অটো-এসএমএস ভেরিফায়ার"
+        android:textSize="13sp"
+        android:textColor="#64748B"
+        android:layout_marginBottom="32dp" />
+
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="অসংযুক্ত (কোড দিয়ে পেয়ার করুন)"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:textColor="#059669"
+        android:gravity="center"
+        android:padding="16dp"
+        android:background="#DCFCE7"
+        android:layout_marginBottom="24dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="সার্ভার URL:"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="#334155" />
+
+    <EditText
+        android:id="@+id/etServerUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="https://nirvorpaybd.com"
+        android:textSize="14sp"
+        android:padding="12dp"
+        android:layout_marginBottom="16dp"
+        android:background="#FFFFFF" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="৬-সংখ্যার পেয়ারিং কোড:"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="#334155" />
+
+    <EditText
+        android:id="@+id/etPairingCode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="যেমন: 849201"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:padding="12dp"
+        android:inputType="number"
+        android:maxLength="6"
+        android:layout_marginBottom="24dp"
+        android:background="#FFFFFF" />
+
+    <Button
+        android:id="@+id/btnPair"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:text="কানেক্ট ও সিঙ্ক শুরু করুন"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#059669" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="💡 নোট: ফোনে বিকাশ বা নগদ সিম ভরা থাকতে হবে এবং নোটিফিকেশন ও এসএমএস পারমিশন চালু রাখতে হবে।"
+        android:textSize="11sp"
+        android:textColor="#94A3B8"
+        android:layout_marginTop="24dp"
+        android:gravity="center" />
+
+</LinearLayout>

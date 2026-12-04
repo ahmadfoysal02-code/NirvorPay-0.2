@@ -1,0 +1,69 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getPaymentRequest, updatePaymentMethodSelection } from '@/lib/db';
+import { PaymentMethodType } from '@/lib/types';
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { paymentId: string } }
+) {
+  try {
+    const payment = getPaymentRequest(params.paymentId);
+    if (!payment) {
+      return NextResponse.json({ success: false, message: 'Payment request not found' }, { status: 404 });
+    }
+
+    // Mask secret keys from brand before returning to checkout client
+    const safeBrand = payment.brand ? {
+      name: payment.brand.name,
+      bkash_number: payment.brand.bkash_number,
+      bkash_type: payment.brand.bkash_type,
+      nagad_number: payment.brand.nagad_number,
+      nagad_type: payment.brand.nagad_type,
+      rocket_number: payment.brand.rocket_number,
+      upay_number: payment.brand.upay_number,
+    } : null;
+
+    return NextResponse.json({
+      success: true,
+      payment: {
+        id: payment.id,
+        order_id: payment.order_id,
+        amount: payment.amount,
+        currency: payment.currency,
+        customer_name: payment.customer_name,
+        customer_phone: payment.customer_phone,
+        payment_method: payment.payment_method,
+        target_number: payment.target_number,
+        trx_id: payment.trx_id,
+        status: payment.status,
+        redirect_url: payment.redirect_url,
+        cancel_url: payment.cancel_url,
+        expires_at: payment.expires_at,
+        paid_at: payment.paid_at,
+        created_at: payment.created_at,
+        brand: safeBrand,
+      }
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: { paymentId: string } }
+) {
+  try {
+    const body = await req.json();
+    const { payment_method, target_number } = body;
+
+    if (!payment_method || !target_number) {
+      return NextResponse.json({ success: false, message: 'Missing method or target number' }, { status: 400 });
+    }
+
+    updatePaymentMethodSelection(params.paymentId, payment_method as PaymentMethodType, target_number);
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}

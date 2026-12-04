@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Next.js & Build Outputs
+.next/
+.open-next/
+.wrangler/
+/dist/
+.vinext/
+.cloudflare/
+tsconfig.tsbuildinfo
+*.log
+
+# Environment & Local Secrets
+.env
+.env.local
+.env.*.local
+
+# Local Runtime Data & Scratch Scripts
+nirvorpay-data.json
+nirvorpay-data.json.tmp
+scratch/
+
+# Android Build Artifacts
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.iml

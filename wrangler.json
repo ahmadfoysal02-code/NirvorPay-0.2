@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nirvor-pay",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "https://nirvorpaybd.com",
+    "SUPABASE_URL": "https://xxsbdzwynckrexuaazkf.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://xxsbdzwynckrexuaazkf.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4c2Jkend5bmNrcmV4dWFhemtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzE1ODQsImV4cCI6MjExMTM0NzU4NH0.ZUa9zVP_JTBYsdKZC85IZ4Oe8bGNd9Upjz8PuEKw4T8",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4c2Jkend5bmNrcmV4dWFhemtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NzE1ODQsImV4cCI6MjExMTM0NzU4NH0.ZUa9zVP_JTBYsdKZC85IZ4Oe8bGNd9Upjz8PuEKw4T8",
+    "SESSION_SECRET": "nirvor_pay_secure_secret_key_bangladesh_2026"
+  }
+}
