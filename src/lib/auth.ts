@@ -21,8 +21,7 @@ export function hashPassword(password: string): string {
  */
 export function verifyPassword(password: string, storedHash: string): boolean {
   if (!storedHash || !storedHash.includes(':')) {
-    // Legacy plain string fallback
-    return storedHash === 'hash_secure_default' || storedHash === password || storedHash === password.trim();
+    return false;
   }
   const [salt, originalHash] = storedHash.split(':');
   const hash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512').toString('hex');

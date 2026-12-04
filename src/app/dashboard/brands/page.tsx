@@ -41,6 +41,7 @@ export default function BrandsPage() {
   const [newCancelUrl, setNewCancelUrl] = useState('');
   const [copyNumbersFromCurrent, setCopyNumbersFromCurrent] = useState(true);
   const [isCreatingBrand, setIsCreatingBrand] = useState(false);
+  const [isPreviewingCheckout, setIsPreviewingCheckout] = useState(false);
 
   // Edit form states for selected brand
   const [name, setName] = useState('');
@@ -404,14 +405,44 @@ export default function BrandsPage() {
               <p className="text-xs text-slate-600 leading-relaxed">
                 এই ব্র্যান্ডের চেকআউট স্ক্রিন কেমন দেখাবে তা এখনই পরীক্ষা করতে পারেন।
               </p>
-              <Link
-                href="/pay/pay_demo_101"
-                target="_blank"
-                className="w-full inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition-colors"
+              <button
+                type="button"
+                disabled={isPreviewingCheckout}
+                onClick={async () => {
+                  if (!selectedBrand) return;
+                  setIsPreviewingCheckout(true);
+                  try {
+                    const res = await fetch('/api/v1/checkout/create', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'x-app-id': selectedBrand.app_id,
+                        'x-secret-key': selectedBrand.secret_key,
+                      },
+                      body: JSON.stringify({
+                        order_id: 'TEST-' + Math.floor(1000 + Math.random() * 9000),
+                        amount: 100,
+                        customer_name: 'টেস্ট ক্রেতা',
+                        customer_phone: '01700000000',
+                      }),
+                    });
+                    const data = await res.json();
+                    if (data.success && data.payment_id) {
+                      window.open(`/pay/${data.payment_id}`, '_blank');
+                    } else {
+                      alert(data.message || 'টেস্ট চেকআউট লিংক তৈরি করা যায়নি।');
+                    }
+                  } catch {
+                    alert('সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।');
+                  } finally {
+                    setIsPreviewingCheckout(false);
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition-colors disabled:opacity-50"
               >
-                <span>চেকআউট প্রিভিউ দেখুন</span>
+                <span>{isPreviewingCheckout ? 'তৈরি হচ্ছে...' : 'চেকআউট প্রিভিউ দেখুন'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
+              </button>
             </div>
           </div>
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getBrands, createBrand, updateBrand, deleteBrand, getBrandById } from '@/lib/db';
+import { getBrandsAsync, createBrand, updateBrand, deleteBrand, getBrandById } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'লগইন আবশ্যক।' }, { status: 401 });
   }
 
-  const brands = getBrands(session.merchantId);
+  const brands = await getBrandsAsync(session.merchantId);
   return NextResponse.json({ success: true, brands });
 }
 

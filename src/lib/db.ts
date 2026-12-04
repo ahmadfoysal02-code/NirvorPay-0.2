@@ -26,145 +26,13 @@ interface DatabaseStore {
   raw_sms: RawSms[];
 }
 
-// Initial seed data with multi-brand support
+// Initial empty database store (real merchants sign up dynamically)
 const initialData: DatabaseStore = {
-  merchants: [
-    {
-      id: 'm_default_admin',
-      email: 'admin@nirvorpaybd.com',
-      name: 'হাসান আহমেদ (মার্চেন্ট)',
-      phone: '01711223344',
-      subscription_plan: 'pro',
-      subscription_status: 'active',
-      billing_cycle: 'monthly',
-      subscription_renews_at: new Date(Date.now() + 30 * 86400000).toISOString(),
-      trial_ends_at: new Date(Date.now() + 7 * 86400000).toISOString(),
-      created_at: new Date().toISOString(),
-    }
-  ],
-  brands: [
-    {
-      id: 'b_demo_store',
-      merchant_id: 'm_default_admin',
-      name: 'নুর ফ্যাশন (Noor Fashion)',
-      app_id: 'brand_live_demo',
-      secret_key: 'sec_live_nirvor123456789',
-      webhook_url: 'https://example.com/api/webhook/nirvor',
-      return_url: 'https://example.com/checkout/success',
-      cancel_url: 'https://example.com/checkout/cancel',
-      bkash_number: '01755123456',
-      bkash_type: 'personal',
-      nagad_number: '01812987654',
-      nagad_type: 'personal',
-      rocket_number: '01912345678',
-      upay_number: '01612345678',
-      is_active: true,
-      created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-    },
-    {
-      id: 'b_demo_gadgets',
-      merchant_id: 'm_default_admin',
-      name: 'গ্যাজেট বাজ (Gadget Buzz BD)',
-      app_id: 'brand_gadget_8892',
-      secret_key: 'sec_live_gadget987654321',
-      webhook_url: 'https://gadgetbuzz.com/api/webhook',
-      return_url: 'https://gadgetbuzz.com/success',
-      cancel_url: 'https://gadgetbuzz.com/cancel',
-      bkash_number: '01755123456',
-      bkash_type: 'personal',
-      nagad_number: '01812987654',
-      nagad_type: 'personal',
-      rocket_number: '01912345678',
-      upay_number: '01612345678',
-      is_active: true,
-      created_at: new Date(Date.now() - 86400000).toISOString(),
-    }
-  ],
-  devices: [
-    {
-      id: 'dev_samsung_a54',
-      brand_id: 'b_demo_store', // Primary paired brand, but services ALL merchant brands
-      device_name: 'Samsung Galaxy A54 (বিকাশ ও নগদ সিম)',
-      pairing_code: '849201',
-      device_token: 'token_android_live_phone_99',
-      battery_level: 92,
-      is_charging: true,
-      network_type: '4G (Grameenphone)',
-      sim_operator: 'GP & Robi Dual SIM',
-      last_heartbeat: new Date().toISOString(),
-      status: 'online',
-      app_version: '1.2.0',
-      created_at: new Date().toISOString(),
-    }
-  ],
-  payment_requests: [
-    {
-      id: 'pay_demo_101',
-      brand_id: 'b_demo_store',
-      order_id: 'ORD-9841',
-      amount: 1250,
-      currency: 'BDT',
-      customer_name: 'রফিকুল ইসলাম',
-      customer_phone: '01799887766',
-      payment_method: 'bkash',
-      target_number: '01755123456',
-      trx_id: 'BKA876XYZ9',
-      status: 'COMPLETED',
-      webhook_delivered: true,
-      expires_at: new Date(Date.now() + 86400000).toISOString(),
-      paid_at: new Date(Date.now() - 3600000).toISOString(),
-      created_at: new Date(Date.now() - 3600000).toISOString(),
-    },
-    {
-      id: 'pay_demo_102',
-      brand_id: 'b_demo_gadgets',
-      order_id: 'GB-5520',
-      amount: 2450,
-      currency: 'BDT',
-      customer_name: 'সাদিয়া আক্তার',
-      customer_phone: '01822334455',
-      payment_method: 'nagad',
-      target_number: '01812987654',
-      trx_id: '71AF902A3',
-      status: 'COMPLETED',
-      webhook_delivered: true,
-      expires_at: new Date(Date.now() + 86400000).toISOString(),
-      paid_at: new Date(Date.now() - 7200000).toISOString(),
-      created_at: new Date(Date.now() - 7200000).toISOString(),
-    }
-  ],
-  raw_sms: [
-    {
-      id: 'sms_sample_1',
-      brand_id: 'b_demo_store',
-      device_id: 'dev_samsung_a54',
-      sender: 'bKash',
-      raw_message: 'You have received Tk 1,250.00 from 01799887766. Fee Tk 0.00. Balance Tk 8,420.00. TrxID BKA876XYZ9 at 20/11/2026',
-      provider: 'bkash',
-      amount: 1250,
-      trx_id: 'BKA876XYZ9',
-      customer_phone: '01799887766',
-      is_claimed: true,
-      claimed_by_payment_id: 'pay_demo_101',
-      received_at: new Date(Date.now() - 3600000).toISOString(),
-      created_at: new Date(Date.now() - 3600000).toISOString(),
-    },
-    {
-      id: 'sms_sample_2',
-      brand_id: 'b_demo_gadgets',
-      device_id: 'dev_samsung_a54',
-      sender: '16167',
-      raw_message: 'Money Received. Amount: Tk 2,450.00 Sender: 01822334455 TxnID: 71AF902A3 at 2026-11-20 11:30:00',
-      provider: 'nagad',
-      amount: 2450,
-      trx_id: '71AF902A3',
-      customer_phone: '01822334455',
-      is_claimed: true,
-      claimed_by_payment_id: 'pay_demo_102',
-      received_at: new Date(Date.now() - 7200000).toISOString(),
-      created_at: new Date(Date.now() - 7200000).toISOString(),
-    }
-  ]
+  merchants: [],
+  brands: [],
+  devices: [],
+  payment_requests: [],
+  raw_sms: []
 };
 
 // In-memory cache for fast, zero-crash execution across serverless & Cloudflare Workers
@@ -181,10 +49,6 @@ function loadStore(): DatabaseStore {
     if (fs.existsSync(dataFilePath)) {
       const content = fs.readFileSync(dataFilePath, 'utf-8');
       const parsed: DatabaseStore = JSON.parse(content);
-      // Ensure both initial brands exist if store was previously created with 1
-      if (parsed.brands && parsed.brands.length === 1 && parsed.brands[0].id === 'b_demo_store') {
-        parsed.brands.push(initialData.brands[1]);
-      }
       memoryStore = parsed;
       memoryLoaded = true;
       return memoryStore;
@@ -637,6 +501,31 @@ export function getBrands(merchantId?: string): (Brand & { order_count?: number;
   });
 }
 
+export async function getBrandsAsync(merchantId: string): Promise<(Brand & { order_count?: number; total_volume?: number })[]> {
+  let brands = getBrands(merchantId);
+  if (brands.length === 0 && isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('brands')
+        .select('*')
+        .eq('merchant_id', merchantId);
+      if (data && data.length > 0 && !error) {
+        const store = loadStore();
+        for (const row of data) {
+          if (!store.brands.some(b => b.id === row.id)) {
+            store.brands.push(row as Brand);
+          }
+        }
+        saveStore(store);
+        brands = getBrands(merchantId);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return brands;
+}
+
 export function getBrandById(brandId: string): Brand | null {
   const store = loadStore();
   return store.brands.find(b => b.id === brandId) || null;
@@ -664,7 +553,7 @@ export function createBrand(data: {
   const id = 'brand_' + crypto.randomBytes(6).toString('hex');
   const appId = 'app_' + crypto.randomBytes(8).toString('hex');
   const secretKey = 'sec_' + crypto.randomBytes(16).toString('hex');
-  const merchantId = data.merchant_id || 'm_default_admin';
+  const merchantId = data.merchant_id || '';
 
   // If phone numbers weren't provided, inherit from existing brand if available
   const existingBrand = store.brands.find(b => b.merchant_id === merchantId);
@@ -758,7 +647,7 @@ export function generateDevicePairingCode(brandId?: string, merchantId?: string)
     if (mBrands.length > 0) targetBrandId = mBrands[0].id;
   }
   if (!targetBrandId) {
-    targetBrandId = store.brands[0]?.id || 'b_demo_store';
+    targetBrandId = store.brands[0]?.id || '';
   }
 
   store.devices.unshift({
@@ -975,9 +864,9 @@ export function verifyPaymentWithTrxId(paymentId: string, trxIdInput: string): V
 
   // Find all brands belonging to this merchant (Shared Phone Architecture)
   const currentBrand = getBrandById(payment.brand_id);
-  const merchantId = currentBrand?.merchant_id || 'm_default_admin';
+  const merchantId = currentBrand?.merchant_id || '';
   const merchantBrandIds = new Set(
-    store.brands.filter(b => b.merchant_id === merchantId).map(b => b.id)
+    merchantId ? store.brands.filter(b => b.merchant_id === merchantId).map(b => b.id) : []
   );
   merchantBrandIds.add(payment.brand_id);
 

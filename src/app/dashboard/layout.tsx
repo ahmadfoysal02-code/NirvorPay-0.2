@@ -214,7 +214,7 @@ export default function DashboardLayout({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-white truncate">{merchant?.name || 'মার্চেন্ট'}</p>
-              <p className="text-[10px] text-slate-400 truncate">{merchant?.email || 'admin@nirvorpaybd.com'}</p>
+              <p className="text-[10px] text-slate-400 truncate">{merchant?.email || ''}</p>
             </div>
           </div>
           <button

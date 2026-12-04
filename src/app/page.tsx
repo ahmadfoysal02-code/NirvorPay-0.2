@@ -23,36 +23,11 @@ import {
 
 export default function LandingPage() {
   const [testAmount, setTestAmount] = useState('150');
-  const [isCreatingDemo, setIsCreatingDemo] = useState(false);
   const [pricingCycle, setPricingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleCreateDemoPayment = async () => {
-    setIsCreatingDemo(true);
-    try {
-      const res = await fetch('/api/v1/checkout/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-app-id': 'brand_live_demo',
-          'x-secret-key': 'sec_live_nirvor123456789'
-        },
-        body: JSON.stringify({
-          order_id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-          amount: Number(testAmount) || 150,
-          customer_name: 'কাস্টমার',
-          customer_phone: '01700000000',
-        })
-      });
-      const data = await res.json();
-      if (data.checkout_url) {
-        window.location.href = data.checkout_url;
-      }
-    } catch (e) {
-      alert('পেমেন্ট লিংক তৈরি করতে সমস্যা হয়েছে');
-    } finally {
-      setIsCreatingDemo(false);
-    }
+  const handleOpenSignupCheckout = () => {
+    window.location.href = '/signup';
   };
 
   return (
@@ -280,7 +255,7 @@ export default function LandingPage() {
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-600 font-medium">মার্চেন্ট স্টোর:</span>
-                      <span className="font-bold text-slate-800">নুর ফ্যাশন (Noor Fashion)</span>
+                      <span className="font-bold text-slate-800">আপনার স্টোর / ব্র্যান্ড</span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-600 font-medium">অর্ডার আইডি:</span>
@@ -303,21 +278,11 @@ export default function LandingPage() {
                   </div>
 
                   <button
-                    onClick={handleCreateDemoPayment}
-                    disabled={isCreatingDemo}
+                    onClick={handleOpenSignupCheckout}
                     className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 group"
                   >
-                    {isCreatingDemo ? (
-                      <>
-                        <RefreshCw className="w-5 h-5 animate-spin" />
-                        <span>চেকআউট পেজ তৈরি হচ্ছে...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>চেকআউট পেজ ওপেন করুন</span>
-                        <ExternalLink className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                      </>
-                    )}
+                    <span>এখনই নিজের স্টোরে চালু করুন</span>
+                    <ExternalLink className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </button>
 
                   <div className="text-[12px] text-slate-500 text-center flex items-center justify-center gap-1.5 pt-1">

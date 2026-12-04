@@ -15,12 +15,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'No active brand found' }, { status: 404 });
     }
 
-    const devices = getDevices(targetBrand.id);
-    let deviceToken = devices.find(d => d.device_token)?.device_token;
+    const devices = getDevices(targetBrand.id, session?.merchantId);
+    const deviceToken = devices.find(d => d.device_token)?.device_token || '';
 
-    // If no device token exists, use the demo device token
     if (!deviceToken) {
-      deviceToken = 'token_android_live_phone_99';
+      return NextResponse.json(
+        { success: false, message: 'এই ব্র্যান্ডের সাথে কোনো পেয়ার্ড ডিভাইস পাওয়া যায়নি। প্রথমে একটি ডিভাইস পেয়ার করুন।' },
+        { status: 400 }
+      );
     }
 
     const generatedTrx = trx_id ? String(trx_id).trim().toUpperCase() : (provider.toUpperCase().slice(0, 3) + Math.random().toString(36).substring(2, 8).toUpperCase());
