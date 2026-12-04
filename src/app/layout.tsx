@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import GlobalSiteEffects from '@/components/GlobalSiteEffects';
 
 export const metadata: Metadata = {
   title: 'নির্ভর পে (Nirvor Pay) - আধুনিক বিকাশ ও নগদ অটোমেটেড পেমেন্ট গেটওয়ে',
@@ -14,6 +15,7 @@ export default function RootLayout({
   return (
     <html lang="bn">
       <head>
+        <link rel="icon" href="/logo.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -21,7 +23,10 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased min-h-screen flex flex-col">{children}</body>
+      <body className="antialiased min-h-screen flex flex-col">
+        {children}
+        <GlobalSiteEffects />
+      </body>
     </html>
   );
 }

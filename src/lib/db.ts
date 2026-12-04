@@ -254,13 +254,18 @@ export async function getAllMerchantsForAdminAsync() {
 export async function adminUpdateMerchantPlanAsync(
   merchantId: string,
   data: {
-    subscription_plan?: 'starter' | 'pro' | 'enterprise';
+    subscription_plan?: string;
     subscription_status?: 'trial' | 'active' | 'expired';
     billing_cycle?: 'monthly' | 'yearly';
     extend_trial_days?: number;
   }
 ) {
-  const localUpdated = adminUpdateMerchantPlan(merchantId, data);
+  const localUpdated = adminUpdateMerchantPlan(merchantId, {
+    ...data,
+    subscription_plan: (['starter', 'pro', 'enterprise'].includes(data.subscription_plan || '')
+      ? data.subscription_plan
+      : undefined) as any,
+  });
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -274,7 +279,7 @@ export async function adminUpdateMerchantPlanAsync(
       const subMap: Record<string, any> = { ...((sRes.data?.value as Record<string, any>) || {}) };
       const existingSub = subMap[merchantId] || {};
 
-      const nextSub = {
+      const nextSub: Record<string, any> = {
         ...existingSub,
         ...(data.subscription_plan ? { subscription_plan: data.subscription_plan } : {}),
         ...(data.subscription_status ? { subscription_status: data.subscription_status } : {}),
@@ -288,6 +293,9 @@ export async function adminUpdateMerchantPlanAsync(
         nextSub.trial_ends_at = newTrialEnds;
         nextSub.subscription_renews_at = newTrialEnds;
         nextSub.subscription_status = 'trial';
+      } else if (data.subscription_status === 'active') {
+        const days = (data.billing_cycle || existingSub.billing_cycle) === 'yearly' ? 365 : 30;
+        nextSub.subscription_renews_at = new Date(Date.now() + days * 86400000).toISOString();
       }
 
       subMap[merchantId] = nextSub;

@@ -6,6 +6,8 @@ import {
   defaultSiteSettings,
   defaultBannerSlides,
   defaultImageBannerSlides,
+  defaultPricingPlans,
+  defaultPlatformPaymentApi,
 } from './siteSettingsTypes';
 
 export * from './siteSettingsTypes';
@@ -26,6 +28,27 @@ function mergeWithDefaults(partial?: Partial<SiteSettings> | null): SiteSettings
     image_banner_slides: Array.isArray(partial.image_banner_slides)
       ? partial.image_banner_slides
       : defaultImageBannerSlides,
+    pricing_plans:
+      Array.isArray(partial.pricing_plans) && partial.pricing_plans.length > 0
+        ? partial.pricing_plans
+        : defaultPricingPlans,
+    platform_payment_api: {
+      ...defaultPlatformPaymentApi,
+      ...(partial.platform_payment_api || {}),
+    },
+  };
+}
+
+export function sanitizePublicSiteSettings(settings: SiteSettings) {
+  const { platform_payment_api, ...rest } = settings;
+  const gatewayConfigured = Boolean(
+    platform_payment_api?.enabled &&
+    platform_payment_api?.app_id?.trim() &&
+    platform_payment_api?.secret_key?.trim()
+  );
+  return {
+    ...rest,
+    platform_gateway_enabled: gatewayConfigured,
   };
 }
 

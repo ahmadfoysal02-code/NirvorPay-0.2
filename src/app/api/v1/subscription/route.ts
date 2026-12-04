@@ -1,59 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMerchantSubscription, updateMerchantSubscription, getMerchantById } from '@/lib/db';
+import { getMerchantByIdAsync, getMerchantSubscription } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
+import { getSiteSettings, PricingPlan } from '@/lib/siteSettings';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
-const PLAN_CONFIG = {
-  starter: {
-    id: 'starter',
-    name: 'Starter (স্টার্টার)',
-    monthly_price: 499,
-    yearly_price: 4990,
-    store_limit: 1,
-    device_limit: 1,
-    features: [
-      '১টি ওয়েবসাইট বা স্টোর কানেকশন',
-      '১টি অ্যান্ড্রয়েড ফোন এসএমএস সিঙ্ক',
-      'বিকাশ ও নগদ অটোমেটেড ভেরিফিকেশন',
-      'আনলিমিটেড ট্রানজেকশন প্রসেসিং',
-      '০% ট্রানজেকশন কমিশন',
-      'বেসিক ইমেইল ও টেলিগ্রাম সাপোর্ট'
-    ]
-  },
-  pro: {
-    id: 'pro',
-    name: 'Pro (প্রো - জনপ্রিয়)',
-    monthly_price: 999,
-    yearly_price: 9990,
-    store_limit: 3,
-    device_limit: 3,
-    popular: true,
-    features: [
-      '৩টি ওয়েবসাইট বা স্টোর কানেকশন',
-      '৩টি অ্যান্ড্রয়েড ফোন সাপোর্ট (মাল্টি-সিম)',
-      'বিকাশ, নগদ, রকেট ও উপায় অল-ইন-ওয়ান',
-      'ইনস্ট্যান্ট রিয়েল-টাইম ওয়েব হুক ডিসপ্যাচ',
-      'WooCommerce রেডিমেড প্লাগইন সাপোর্ট',
-      'ডাবল-স্পেন্ড প্রিভেনশন গার্ড',
-      '২৪/৭ প্রায়োরিটি হোয়াটসঅ্যাপ সাপোর্ট'
-    ]
-  },
-  enterprise: {
-    id: 'enterprise',
-    name: 'Enterprise (এন্টারপ্রাইজ)',
-    monthly_price: 1999,
-    yearly_price: 19990,
-    store_limit: 999,
-    device_limit: 999,
-    features: [
-      'আনলিমিটেড ওয়েবসাইট ও স্টোর',
-      'আনলিমিটেড অ্যান্ড্রয়েড ডিভাইস পেয়ারিং',
-      'সকল পেমেন্ট মেথড আনলিমিটেড ভলিউম',
-      'ডেডিকেটেড একাউন্ট ম্যানেজার',
-      'কাস্টম এপিআই ও ওয়েবহুক ইন্টিগ্রেশন সহায়তা',
-      '৯৯.৯% আপটাইম SLA গ্যারান্টি'
-    ]
-  }
-};
+export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
@@ -63,47 +14,88 @@ export async function GET(req: NextRequest) {
     }
     const merchantId = session.merchantId;
 
-    const sub = getMerchantSubscription(merchantId);
-    const merchant = getMerchantById(merchantId);
+    const [merchant, settings] = await Promise.all([
+      getMerchantByIdAsync(merchantId),
+      getSiteSettings(true),
+    ]);
+
+    const defaultTrialEnd = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    let sub = getMerchantSubscription(merchantId) || {
+      plan: merchant?.subscription_plan || 'pro',
+      status: merchant?.subscription_status || 'trial',
+      billing_cycle: merchant?.billing_cycle || 'monthly',
+      trial_ends_at: merchant?.trial_ends_at || defaultTrialEnd,
+      subscription_renews_at: merchant?.subscription_renews_at || null,
+      is_trial_active: (merchant?.subscription_status || 'trial') === 'trial',
+      trial_days_left: 7,
+    };
+
+    // Override with authoritative Supabase subscription state if present
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data } = await supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', 'merchant_subscriptions')
+          .maybeSingle();
+
+        const override = (data?.value as Record<string, any>)?.[merchantId];
+        if (override) {
+          const nextStatus = override.subscription_status || sub.status;
+          const baseDate = override.subscription_renews_at || override.trial_ends_at || sub.trial_ends_at;
+          const daysLeft = baseDate
+            ? Math.max(0, Math.ceil((new Date(baseDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+            : 0;
+          sub = {
+            plan: override.subscription_plan || sub.plan,
+            status: nextStatus,
+            billing_cycle: override.billing_cycle || sub.billing_cycle,
+            trial_days_left: daysLeft,
+            trial_ends_at: override.trial_ends_at || sub.trial_ends_at,
+            subscription_renews_at: override.subscription_renews_at || sub.subscription_renews_at,
+            is_trial_active: nextStatus === 'trial' && daysLeft > 0,
+          };
+        }
+      } catch {}
+    }
+
+    const activePlans = (settings.pricing_plans || []).filter((p) => p.is_active !== false);
+    const plansMap: Record<string, PricingPlan> = {};
+    for (const p of activePlans) {
+      plansMap[p.id] = p;
+    }
+
+    const gatewayEnabled = Boolean(
+      settings.platform_payment_api?.enabled &&
+      settings.platform_payment_api?.app_id?.trim() &&
+      settings.platform_payment_api?.secret_key?.trim()
+    );
 
     return NextResponse.json({
       success: true,
       subscription: sub,
-      merchant: merchant ? { name: merchant.name, email: merchant.email } : null,
-      plans: PLAN_CONFIG,
+      merchant: merchant ? { name: merchant.name, email: merchant.email, phone: merchant.phone } : null,
+      plans: plansMap,
+      plans_list: activePlans,
+      gateway_enabled: gatewayEnabled,
+      support: {
+        phone: settings.support_phone || '',
+        whatsapp: settings.support_whatsapp || '',
+        email: settings.support_email || '',
+        hours: settings.support_hours || '',
+      },
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const session = getSessionFromRequest(req);
-    if (!session) {
-      return NextResponse.json({ success: false, message: 'লগইন আবশ্যক।' }, { status: 401 });
-    }
-    const merchantId = session.merchantId;
-
-    const body = await req.json();
-    const { plan, billing_cycle, payment_method, trx_id } = body;
-
-    if (!plan || !['starter', 'pro', 'enterprise'].includes(plan)) {
-      return NextResponse.json({ success: false, message: 'অনুগ্রহ করে সঠিক প্ল্যান নির্বাচন করুন।' }, { status: 400 });
-    }
-
-    const cycle = billing_cycle === 'yearly' ? 'yearly' : 'monthly';
-
-    // Update merchant plan
-    const updatedMerchant = updateMerchantSubscription(merchantId, plan, cycle, 'active');
-
-    return NextResponse.json({
-      success: true,
-      message: `অভিনন্দন! আপনার ${plan.toUpperCase()} প্ল্যান সফলভাবে অ্যাক্টিভ হয়েছে।`,
-      merchant: updatedMerchant,
-      subscription: getMerchantSubscription(merchantId),
-    });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
-  }
+export async function POST() {
+  return NextResponse.json(
+    {
+      success: false,
+      message: 'সরাসরি আপগ্রেডের বদলে অনুগ্রহ করে অটোমেটেড পেমেন্ট গেটওয়ে দিয়ে পেমেন্ট সম্পন্ন করুন।',
+    },
+    { status: 400 }
+  );
 }

@@ -5,6 +5,8 @@ import {
   BannerSlide,
   BannerTheme,
   ImageBannerSlide,
+  PricingPlan,
+  PlatformPaymentApiConfig,
 } from '@/lib/siteSettings';
 import { getAdminSessionFromRequest } from '@/lib/auth';
 
@@ -46,6 +48,55 @@ function sanitizeImageSlides(input: any): ImageBannerSlide[] | undefined {
     .filter((s) => s.image_url.length > 0);
 }
 
+function sanitizePlans(input: any): PricingPlan[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const cleaned = input
+    .filter((item) => item && typeof item === 'object')
+    .slice(0, 8)
+    .map((item, idx) => {
+      const rawId = String(item.id || `plan_${idx + 1}`)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '');
+      const features = Array.isArray(item.features)
+        ? item.features.map((f: any) => String(f || '').trim()).filter(Boolean).slice(0, 20)
+        : String(item.features || '')
+            .split('\n')
+            .map((f) => f.trim())
+            .filter(Boolean)
+            .slice(0, 20);
+
+      return {
+        id: rawId || `plan_${idx + 1}`,
+        name: String(item.name || 'Package').trim().slice(0, 60),
+        tagline: String(item.tagline || '').trim().slice(0, 100),
+        monthly_price: Math.max(0, Number(item.monthly_price) || 0),
+        yearly_price: Math.max(0, Number(item.yearly_price) || 0),
+        store_limit: Math.max(1, Number(item.store_limit) || 1),
+        device_limit: Math.max(1, Number(item.device_limit) || 1),
+        popular: Boolean(item.popular),
+        cta_text: String(item.cta_text || 'প্ল্যান বেছে নিন').trim().slice(0, 60),
+        features,
+        is_active: item.is_active !== false,
+      };
+    })
+    .filter((p) => p.name.length > 0);
+
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function sanitizePlatformApi(input: any): PlatformPaymentApiConfig | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  return {
+    enabled: Boolean(input.enabled),
+    api_base_url: String(input.api_base_url || 'https://nirvorpay.xyz')
+      .trim()
+      .replace(/\/+$/, ''),
+    app_id: String(input.app_id || '').trim().slice(0, 120),
+    secret_key: String(input.secret_key || '').trim().slice(0, 200),
+  };
+}
+
 export async function GET(req: NextRequest) {
   const admin = getAdminSessionFromRequest(req);
   if (!admin) {
@@ -78,17 +129,27 @@ export async function POST(req: NextRequest) {
       logo_url,
       logo_dark_url,
       logo_height,
+      favicon_url,
       brand_name,
+      support_phone,
+      support_whatsapp,
+      support_email,
+      support_hours,
       top_banner_enabled,
       top_banner_interval_ms,
       top_banner_slides,
       image_banner_enabled,
       image_banner_interval_ms,
       image_banner_slides,
+      pricing_plans,
+      platform_payment_api,
     } = body;
 
     const cleanSlides = sanitizeSlides(top_banner_slides);
     const cleanImageSlides = sanitizeImageSlides(image_banner_slides);
+    const cleanPlans = sanitizePlans(pricing_plans);
+    const cleanPlatformApi = sanitizePlatformApi(platform_payment_api);
+
     const interval =
       typeof top_banner_interval_ms === 'number'
         ? Math.min(15000, Math.max(2000, Math.round(top_banner_interval_ms)))
@@ -102,13 +163,20 @@ export async function POST(req: NextRequest) {
       ...(typeof logo_url === 'string' ? { logo_url } : {}),
       ...(typeof logo_dark_url === 'string' ? { logo_dark_url } : {}),
       ...(typeof logo_height === 'number' ? { logo_height } : {}),
-      ...(typeof brand_name === 'string' ? { brand_name } : {}),
+      ...(typeof favicon_url === 'string' ? { favicon_url: favicon_url.trim() } : {}),
+      ...(typeof brand_name === 'string' ? { brand_name: brand_name.trim() } : {}),
+      ...(typeof support_phone === 'string' ? { support_phone: support_phone.trim().slice(0, 40) } : {}),
+      ...(typeof support_whatsapp === 'string' ? { support_whatsapp: support_whatsapp.trim().slice(0, 40) } : {}),
+      ...(typeof support_email === 'string' ? { support_email: support_email.trim().slice(0, 120) } : {}),
+      ...(typeof support_hours === 'string' ? { support_hours: support_hours.trim().slice(0, 120) } : {}),
       ...(typeof top_banner_enabled === 'boolean' ? { top_banner_enabled } : {}),
       ...(typeof interval === 'number' ? { top_banner_interval_ms: interval } : {}),
       ...(cleanSlides ? { top_banner_slides: cleanSlides } : {}),
       ...(typeof image_banner_enabled === 'boolean' ? { image_banner_enabled } : {}),
       ...(typeof imageInterval === 'number' ? { image_banner_interval_ms: imageInterval } : {}),
       ...(cleanImageSlides ? { image_banner_slides: cleanImageSlides } : {}),
+      ...(cleanPlans ? { pricing_plans: cleanPlans } : {}),
+      ...(cleanPlatformApi ? { platform_payment_api: cleanPlatformApi } : {}),
     });
 
     return NextResponse.json({

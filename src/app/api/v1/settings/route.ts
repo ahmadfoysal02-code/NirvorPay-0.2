@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSiteSettings } from '@/lib/siteSettings';
+import { getSiteSettings, sanitizePublicSiteSettings } from '@/lib/siteSettings';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json(
       {
         success: true,
-        settings,
+        settings: sanitizePublicSiteSettings(settings),
       },
       {
         headers: {

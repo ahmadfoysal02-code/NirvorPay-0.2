@@ -38,7 +38,18 @@ import {
   BatteryCharging,
   Wifi,
   WifiOff,
-  Store
+  Store,
+  Package,
+  Plug,
+  PhoneCall,
+  MessageCircle,
+  Mail,
+  Globe,
+  Headphones,
+  Copy,
+  EyeOff,
+  Zap,
+  Link2
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import TopSlideBanner from '@/components/TopSlideBanner';
@@ -48,14 +59,18 @@ import {
   BannerSlide,
   BannerTheme,
   ImageBannerSlide,
+  PricingPlan,
+  PlatformPaymentApiConfig,
   defaultSiteSettings,
   defaultBannerSlides,
   defaultImageBannerSlides,
+  defaultPricingPlans,
+  defaultPlatformPaymentApi,
 } from '@/lib/siteSettingsTypes';
 
 export default function SuperAdminPage() {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'devices' | 'branding' | 'security'
+    'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'packages' | 'gateway' | 'devices' | 'branding' | 'security'
   >('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>('');
@@ -66,12 +81,18 @@ export default function SuperAdminPage() {
   
   // Modal for modifying merchant plan
   const [selectedMerchant, setSelectedMerchant] = useState<any>(null);
-  const [modalPlan, setModalPlan] = useState<'starter' | 'pro' | 'enterprise'>('pro');
+  const [modalPlan, setModalPlan] = useState<string>('pro');
   const [modalStatus, setModalStatus] = useState<'trial' | 'active' | 'expired'>('active');
   const [modalBilling, setModalBilling] = useState<'monthly' | 'yearly'>('monthly');
   const [extendDays, setExtendDays] = useState('7');
   const [isUpdating, setIsUpdating] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Gateway test & visibility state
+  const [showSecretKey, setShowSecretKey] = useState(false);
+  const [testingGateway, setTestingGateway] = useState(false);
+  const [gatewayTestResult, setGatewayTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
 
   // Change Super Admin PIN Modal State
   const [showPinModal, setShowPinModal] = useState(false);
@@ -276,11 +297,163 @@ export default function SuperAdminPage() {
       });
       const json = await res.json();
       if (json.success) {
-        setToastMsg({ type: 'success', text: 'ইমেজ লোগো সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
+        setBrandSettings((prev) => ({ ...prev, ...json.settings }));
+        setToastMsg({ type: 'success', text: 'লোগো, ফেভিকন ও সাপোর্ট তথ্য সফলভাবে সেভ ও লাইভ হয়েছে!' });
         window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
         try {
           localStorage.setItem('nirvorpay_branding_image', JSON.stringify(json.settings));
         } catch {}
+      } else {
+        setToastMsg({ type: 'error', text: json.message || 'সেভ করতে সমস্যা হয়েছে।' });
+      }
+    } catch {
+      setToastMsg({ type: 'error', text: 'সার্ভার এরর।' });
+    } finally {
+      setSavingBranding(false);
+    }
+  };
+
+  // Upload Favicon Icon
+  const handleFaviconUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 1024 * 1024) {
+      setToastMsg({ type: 'error', text: 'ফেভিকন আইকনের সাইজ সর্বোচ্চ ১MB হতে পারবে।' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64Url = event.target?.result as string;
+      setBrandSettings((prev) => ({
+        ...prev,
+        favicon_url: base64Url,
+      }));
+      setToastMsg({ type: 'success', text: 'ফেভিকন আইকন সিলেক্ট হয়েছে! সেভ বাটনে ক্লিক করে লাইভ করুন।' });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Site Pricing Plans Management Helpers
+  const plansList: PricingPlan[] = brandSettings.pricing_plans || defaultPricingPlans;
+  const gatewayConfig: PlatformPaymentApiConfig = brandSettings.platform_payment_api || defaultPlatformPaymentApi;
+
+  const handleAddPlan = () => {
+    const newPlan: PricingPlan = {
+      id: `plan_${Date.now().toString().slice(-4)}`,
+      name: 'নতুন প্যাকেজ',
+      tagline: 'কাস্টম বিজনেস প্যাকেজ',
+      monthly_price: 990,
+      yearly_price: 9500,
+      store_limit: 5,
+      device_limit: 2,
+      features: ['অটোমেটিক SMS ভেরিফিকেশন', 'রিয়েল-টাইম ওয়েবহুক', '২৪/৭ সাপোর্ট'],
+      popular: false,
+      cta_text: 'প্যাকেজটি নিন',
+      is_active: true,
+    };
+    setBrandSettings((prev) => ({
+      ...prev,
+      pricing_plans: [...(prev.pricing_plans || defaultPricingPlans), newPlan],
+    }));
+  };
+
+  const handleUpdatePlan = (index: number, patch: Partial<PricingPlan>) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.pricing_plans || defaultPricingPlans)];
+      next[index] = { ...next[index], ...patch };
+      return { ...prev, pricing_plans: next };
+    });
+  };
+
+  const handleDeletePlan = (index: number) => {
+    if (plansList.length <= 1) {
+      setToastMsg({ type: 'error', text: 'কমপক্ষে ১টি প্যাকেজ রাখতে হবে।' });
+      return;
+    }
+    setBrandSettings((prev) => ({
+      ...prev,
+      pricing_plans: (prev.pricing_plans || defaultPricingPlans).filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleSavePlans = async () => {
+    setSavingBranding(true);
+    try {
+      const res = await fetch('/api/v1/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pricing_plans: plansList,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setBrandSettings((prev) => ({ ...prev, ...json.settings }));
+        setToastMsg({ type: 'success', text: 'সাইটের প্যাকেজ তালিকা সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
+        window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
+      } else {
+        setToastMsg({ type: 'error', text: json.message || 'প্যাকেজ সেভ করতে সমস্যা হয়েছে।' });
+      }
+    } catch {
+      setToastMsg({ type: 'error', text: 'সার্ভার এরর।' });
+    } finally {
+      setSavingBranding(false);
+    }
+  };
+
+  // Platform NirvorPay Gateway Config Helpers
+  const handleUpdateGateway = (patch: Partial<PlatformPaymentApiConfig>) => {
+    setBrandSettings((prev) => ({
+      ...prev,
+      platform_payment_api: {
+        ...(prev.platform_payment_api || defaultPlatformPaymentApi),
+        ...patch,
+      },
+    }));
+  };
+
+  const handleTestGateway = async () => {
+    setTestingGateway(true);
+    setGatewayTestResult(null);
+    try {
+      const res = await fetch('/api/v1/admin/gateway-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          app_id: gatewayConfig.app_id,
+          secret_key: gatewayConfig.secret_key,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setGatewayTestResult({ success: true, message: json.message || 'API কানেকশন সফল হয়েছে!' });
+      } else {
+        setGatewayTestResult({ success: false, message: json.message || 'API যাচাই ব্যর্থ হয়েছে।' });
+      }
+    } catch {
+      setGatewayTestResult({ success: false, message: 'কানেকশন টেস্ট করার সময় সার্ভার এরর হয়েছে।' });
+    } finally {
+      setTestingGateway(false);
+    }
+  };
+
+  const handleSaveGateway = async () => {
+    setSavingBranding(true);
+    try {
+      const res = await fetch('/api/v1/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          platform_payment_api: gatewayConfig,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setBrandSettings((prev) => ({ ...prev, ...json.settings }));
+        setToastMsg({ type: 'success', text: 'নির্ভর পে API গেটওয়ে সেটিংস সফলভাবে সেভ ও লাইভ হয়েছে!' });
+        window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
       } else {
         setToastMsg({ type: 'error', text: json.message || 'সেভ করতে সমস্যা হয়েছে।' });
       }
@@ -492,7 +665,7 @@ export default function SuperAdminPage() {
   });
 
   const sidebarItems: {
-    id: 'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'devices' | 'branding' | 'security';
+    id: 'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'packages' | 'gateway' | 'devices' | 'branding' | 'security';
     label: string;
     icon: any;
     badge?: string;
@@ -501,8 +674,10 @@ export default function SuperAdminPage() {
     { id: 'image_banner', label: 'ইমেজ স্লাইড ব্যানার', icon: ImageIcon, badge: `${imageSlides.filter(s => s.is_active !== false).length}` },
     { id: 'top_banner', label: 'টপ অ্যানাউন্সমেন্ট বার', icon: Megaphone, badge: `${slides.filter(s => s.is_active !== false).length}` },
     { id: 'merchants', label: 'মার্চেন্ট ও সাবস্ক্রিপশন', icon: Users, badge: `${data?.stats?.total_merchants ?? 0}` },
+    { id: 'packages', label: 'প্যাকেজ ম্যানেজমেন্ট', icon: Package, badge: `${plansList.length}` },
+    { id: 'gateway', label: 'নির্ভর পে API কানেক্ট', icon: Plug, badge: gatewayConfig.enabled ? 'চালু' : 'বন্ধ' },
     { id: 'devices', label: 'কানেক্টেড ডিভাইস', icon: Smartphone, badge: `${data?.stats?.online_devices ?? 0} অনলাইন` },
-    { id: 'branding', label: 'ইমেজ লোগো ও ব্র্যান্ডিং', icon: Palette },
+    { id: 'branding', label: 'লোগো, ফেভিকন ও সাপোর্ট', icon: Palette },
     { id: 'security', label: 'পিন কোড ও নিরাপত্তা', icon: ShieldCheck },
   ];
 
@@ -830,6 +1005,57 @@ export default function SuperAdminPage() {
                 </h3>
                 <p className="text-xs text-slate-400">
                   সব পেয়ার্ড অ্যান্ড্রয়েড ফোনের অনলাইন স্ট্যাটাস ও ব্যাটারি দেখুন
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('packages')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                  <Package className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>প্যাকেজ ও প্রাইসিং ম্যানেজার</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  সাইটের প্যাকেজ, মূল্য, স্টোর লিমিট ও ফিচার পরিবর্তন করুন
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('gateway')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <Plug className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>নির্ভর পে API কানেকশন</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  প্যাকেজ কেনার জন্য অটোমেটিক পেমেন্ট গেটওয়ে API কানেক্ট করুন
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('branding')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                  <Headphones className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>ফেভিকন, লোগো ও সাপোর্ট</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-rose-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  সাইটের লোগো, ব্রাউজার ফেভিকন আইকন ও সাপোর্ট নাম্বার সেট করুন
                 </p>
               </button>
             </div>
@@ -1565,6 +1791,116 @@ export default function SuperAdminPage() {
                   </div>
                 </div>
 
+                {/* 3. Website Favicon Icon */}
+                <div className="space-y-3 p-5 rounded-2xl bg-slate-950 border border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <label className="text-slate-200 font-bold text-sm flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-amber-400" />
+                      <span>৩. ওয়েবসাইট ফেভিকন আইকন (Browser Tab Favicon):</span>
+                    </label>
+                    {brandSettings.favicon_url && (
+                      <img
+                        src={brandSettings.favicon_url}
+                        alt="Favicon"
+                        className="w-7 h-7 rounded-lg border border-slate-700 bg-white object-contain p-0.5"
+                      />
+                    )}
+                  </div>
+
+                  <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-slate-800 hover:border-amber-500 rounded-2xl cursor-pointer bg-slate-900/40 hover:bg-slate-900 transition-all">
+                    <Upload className="w-6 h-6 text-amber-400 mb-1" />
+                    <span className="font-bold text-white text-xs">ফেভিকন আইকন আপলোড করুন (PNG, ICO, SVG — সর্বোচ্চ ১MB)</span>
+                    <input
+                      type="file"
+                      accept="image/*,.ico"
+                      onChange={handleFaviconUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <div>
+                    <label className="block text-slate-400 font-semibold mb-1">অথবা ফেভিকন আইকনের URL:</label>
+                    <input
+                      type="text"
+                      placeholder="/logo.svg অথবা https://yourdomain.com/favicon.png"
+                      value={brandSettings.favicon_url || ''}
+                      onChange={(e) => setBrandSettings(prev => ({ ...prev, favicon_url: e.target.value }))}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-white font-mono text-xs focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                {/* 4. Support Contact Details */}
+                <div className="space-y-4 p-5 rounded-2xl bg-slate-950 border border-slate-800">
+                  <div>
+                    <label className="text-slate-200 font-bold text-sm flex items-center gap-2">
+                      <Headphones className="w-4 h-4 text-emerald-400" />
+                      <span>৪. কাস্টমার সাপোর্ট নাম্বার ও যোগাযোগ তথ্য:</span>
+                    </label>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      এই নাম্বার ও ইমেইল পুরো সাইটের ফুটার, বিলিং পেজ এবং ভাসমান সাপোর্ট উইজেটে সরাসরি দেখাবে।
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1 flex items-center gap-1.5">
+                        <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>হেল্পলাইন / কল নাম্বার:</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="+880 1700-000000"
+                        value={brandSettings.support_phone || ''}
+                        onChange={(e) => setBrandSettings(prev => ({ ...prev, support_phone: e.target.value }))}
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1 flex items-center gap-1.5">
+                        <MessageCircle className="w-3.5 h-3.5 text-green-400" />
+                        <span>হোয়াটসঅ্যাপ নাম্বার (WhatsApp):</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="8801700000000"
+                        value={brandSettings.support_whatsapp || ''}
+                        onChange={(e) => setBrandSettings(prev => ({ ...prev, support_whatsapp: e.target.value }))}
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:outline-none focus:border-green-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1 flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>সাপোর্ট ইমেইল:</span>
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="support@nirvorpay.xyz"
+                        value={brandSettings.support_email || ''}
+                        onChange={(e) => setBrandSettings(prev => ({ ...prev, support_email: e.target.value }))}
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:outline-none focus:border-cyan-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-amber-400" />
+                        <span>সাপোর্ট সময়সূচী:</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="সকাল ১০টা - রাত ১০টা (প্রতিদিন)"
+                        value={brandSettings.support_hours || ''}
+                        onChange={(e) => setBrandSettings(prev => ({ ...prev, support_hours: e.target.value }))}
+                        className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 {/* Action Buttons */}
                 <div className="flex items-center gap-3 pt-2">
                   <button
@@ -1573,7 +1909,7 @@ export default function SuperAdminPage() {
                     className="flex-1 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-900/40 transition-all flex items-center justify-center gap-2 text-sm"
                   >
                     {savingBranding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                    <span>ইমেজ লোগো সেভ ও লাইভ করুন</span>
+                    <span>লোগো, ফেভিকন ও সাপোর্ট সেভ করুন</span>
                   </button>
 
                   <button
@@ -1636,8 +1972,32 @@ export default function SuperAdminPage() {
                   </div>
                 </div>
 
+                <div className="space-y-2">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    ৪. ব্রাউজার ট্যাব ফেভিকন ও সাপোর্ট প্রিভিউ
+                  </span>
+                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div className="inline-flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-t-xl px-3.5 py-2 text-xs font-semibold text-white">
+                      <img
+                        src={brandSettings.favicon_url || '/logo.svg'}
+                        alt="Tab Icon"
+                        className="w-4 h-4 rounded object-contain bg-white/90 p-0.5"
+                      />
+                      <span>{brandSettings.brand_name || 'NirvorPay'} — পেমেন্ট গেটওয়ে</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300 pt-1 border-t border-slate-800/80">
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                        📞 {brandSettings.support_phone || 'সেট করা হয়নি'}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-green-500/10 text-green-300 border border-green-500/20">
+                        💬 WhatsApp: {brandSettings.support_whatsapp || 'সেট করা হয়নি'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-900/40 text-[11px] text-emerald-300">
-                  ✨ <strong>পরামর্শ:</strong> সেরা ফলাফলের জন্য Transparent Background (স্বচ্ছ ব্যাকগ্রাউন্ড) যুক্ত PNG বা SVG লোগো ব্যবহার করুন।
+                  ✨ <strong>পরামর্শ:</strong> সেরা ফলাফলের জন্য Transparent Background (স্বচ্ছ ব্যাকগ্রাউন্ড) যুক্ত PNG বা SVG লোগো ও ফেভিকন ব্যবহার করুন।
                 </div>
               </div>
             </div>
@@ -1714,6 +2074,354 @@ export default function SuperAdminPage() {
                     )}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB: SITE PRICING PACKAGES ================= */}
+        {activeTab === 'packages' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+                  <Package className="w-5 h-5 text-purple-400" />
+                  <span>সাইটের সাবস্ক্রিপশন প্যাকেজ ম্যানেজমেন্ট</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  এখান থেকে প্যাকেজের নাম, মাসিক/বাৎসরিক মূল্য, স্টোর লিমিট ও ফিচার যোগ বা পরিবর্তন করলে তা হোমপেজ ও মার্চেন্ট বিলিং পেজে সাথে সাথে আপডেট হবে।
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleAddPlan}
+                  className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-purple-950/40"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>নতুন প্যাকেজ যোগ করুন</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSavePlans}
+                  disabled={savingBranding}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-950/40"
+                >
+                  {savingBranding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  <span>প্যাকেজ সেভ ও লাইভ করুন</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {plansList.map((plan, idx) => (
+                <div
+                  key={`${plan.id}_${idx}`}
+                  className={`bg-slate-900 border rounded-3xl p-6 space-y-4 ${
+                    plan.popular ? 'border-emerald-500/60 shadow-lg shadow-emerald-950/30' : 'border-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-xs font-black text-purple-300">
+                        #{idx + 1}
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-white">{plan.name || 'Unnamed Plan'}</h3>
+                        <span className="text-[11px] font-mono text-slate-400">ID: {plan.id}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdatePlan(idx, { is_active: plan.is_active === false ? true : false })}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                          plan.is_active !== false
+                            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {plan.is_active !== false ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePlan(idx)}
+                        className="p-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-400 border border-rose-900/50"
+                        title="প্যাকেজ ডিলিট করুন"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">প্যাকেজ ID (slug):</label>
+                      <input
+                        type="text"
+                        value={plan.id}
+                        onChange={(e) => handleUpdatePlan(idx, { id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">প্যাকেজের নাম:</label>
+                      <input
+                        type="text"
+                        value={plan.name}
+                        onChange={(e) => handleUpdatePlan(idx, { name: e.target.value })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-slate-400 font-semibold mb-1">সংক্ষিপ্ত ট্যাগলাইন:</label>
+                      <input
+                        type="text"
+                        value={plan.tagline}
+                        onChange={(e) => handleUpdatePlan(idx, { tagline: e.target.value })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">মাসিক মূল্য (৳):</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={plan.monthly_price}
+                        onChange={(e) => handleUpdatePlan(idx, { monthly_price: Math.max(0, Number(e.target.value) || 0) })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-emerald-400 font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">বাৎসরিক মূল্য (৳):</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={plan.yearly_price}
+                        onChange={(e) => handleUpdatePlan(idx, { yearly_price: Math.max(0, Number(e.target.value) || 0) })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-cyan-400 font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">স্টোর / ব্র্যান্ড লিমিট (999 = আনলিমিটেড):</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={plan.store_limit}
+                        onChange={(e) => handleUpdatePlan(idx, { store_limit: Math.max(1, Number(e.target.value) || 1) })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">ডিভাইস লিমিট (999 = আনলিমিটেড):</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={plan.device_limit}
+                        onChange={(e) => handleUpdatePlan(idx, { device_limit: Math.max(1, Number(e.target.value) || 1) })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-slate-400 font-semibold mb-1">বাটন টেক্সট (CTA):</label>
+                      <input
+                        type="text"
+                        value={plan.cta_text || ''}
+                        onChange={(e) => handleUpdatePlan(idx, { cta_text: e.target.value })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <label className="flex items-center gap-2 cursor-pointer text-slate-300 font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(plan.popular)}
+                        onChange={(e) => handleUpdatePlan(idx, { popular: e.target.checked })}
+                        className="rounded accent-emerald-500 w-4 h-4"
+                      />
+                      <span>Popular / হাইলাইট কার্ড হিসেবে দেখান</span>
+                    </label>
+                  </div>
+
+                  <div className="text-xs">
+                    <label className="block text-slate-400 font-semibold mb-1">
+                      ফিচারসমূহ (প্রতি লাইনে ১টি ফিচার লিখুন):
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={(plan.features || []).join('\n')}
+                      onChange={(e) =>
+                        handleUpdatePlan(idx, {
+                          features: e.target.value
+                            .split('\n')
+                            .map((line) => line.trim())
+                            .filter(Boolean),
+                        })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 leading-relaxed"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ================= TAB: PLATFORM NIRVORPAY GATEWAY API ================= */}
+        {activeTab === 'gateway' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+                    <Plug className="w-5 h-5 text-emerald-400" />
+                    <span>নির্ভর পে API কানেকশন (Automated Billing Gateway)</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                    আপনার মার্চেন্টরা যখন সাইটের কোনো সাবস্ক্রিপশন প্যাকেজ কিনবে, তখন এই গেটওয়ে API দিয়ে অটোমেটিক বিকাশ/নগদ/রকেট পেমেন্ট নেওয়া হবে এবং পেমেন্ট সফল হলেই প্যাকেজ সক্রিয় হয়ে যাবে।
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateGateway({ enabled: !gatewayConfig.enabled })}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold border shrink-0 transition-all ${
+                    gatewayConfig.enabled
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                  }`}
+                >
+                  {gatewayConfig.enabled ? '● গেটওয়ে চালু আছে' : '○ গেটওয়ে বন্ধ আছে'}
+                </button>
+              </div>
+
+              <div className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-300 font-bold mb-1.5">API Base URL:</label>
+                  <input
+                    type="url"
+                    placeholder="https://nirvorpay.xyz"
+                    value={gatewayConfig.api_base_url || ''}
+                    onChange={(e) => handleUpdateGateway({ api_base_url: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-mono focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold mb-1.5">Store App ID:</label>
+                  <input
+                    type="text"
+                    placeholder="brand_xxxxxxxxxxxx"
+                    value={gatewayConfig.app_id || ''}
+                    onChange={(e) => handleUpdateGateway({ app_id: e.target.value.trim() })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-emerald-300 font-mono focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-bold mb-1.5">Store Secret Key:</label>
+                  <div className="relative">
+                    <input
+                      type={showSecretKey ? 'text' : 'password'}
+                      placeholder="sec_xxxxxxxxxxxxxxxxxxxx"
+                      value={gatewayConfig.secret_key || ''}
+                      onChange={(e) => handleUpdateGateway({ secret_key: e.target.value.trim() })}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-4 pr-12 py-3 text-amber-300 font-mono focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSecretKey((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+                    >
+                      {showSecretKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {gatewayTestResult && (
+                  <div
+                    className={`p-4 rounded-2xl border flex items-start gap-2.5 text-xs font-semibold ${
+                      gatewayTestResult.success
+                        ? 'bg-emerald-950/60 border-emerald-700/70 text-emerald-300'
+                        : 'bg-rose-950/60 border-rose-800/70 text-rose-300'
+                    }`}
+                  >
+                    {gatewayTestResult.success ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    )}
+                    <span>{gatewayTestResult.message}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleTestGateway}
+                    disabled={testingGateway || !gatewayConfig.app_id || !gatewayConfig.secret_key}
+                    className="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-cyan-300 font-bold border border-slate-700 flex items-center justify-center gap-2"
+                  >
+                    {testingGateway ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                    <span>কানেকশন টেস্ট করুন</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveGateway}
+                    disabled={savingBranding}
+                    className="flex-1 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold shadow-lg shadow-emerald-900/40 flex items-center justify-center gap-2"
+                  >
+                    {savingBranding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                    <span>API সেটিংস সেভ ও লাইভ করুন</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 space-y-6">
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5">
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Link2 className="w-4 h-4 text-cyan-400" />
+                  <span>কীভাবে কানেক্ট করবেন?</span>
+                </h3>
+                <ol className="space-y-3 text-xs text-slate-300 leading-relaxed list-decimal list-inside">
+                  <li>আপনার ড্যাশবোর্ডের <strong>Brands / Stores</strong> থেকে একটি স্টোর তৈরি করুন (যেমন: NirvorPay Billing)।</li>
+                  <li>ঐ স্টোরে আপনার ব্যক্তিগত bKash / Nagad / Rocket নাম্বার সেট করুন এবং Android SMS অ্যাপ পেয়ার করুন।</li>
+                  <li>স্টোরটির <strong>App ID</strong> ও <strong>Secret Key</strong> এখানে বসিয়ে &ldquo;কানেকশন টেস্ট করুন&rdquo; বাটনে চাপুন।</li>
+                  <li>
+                    নিচের Webhook URL-টি আপনার ঐ ব্র্যান্ড স্টোরের Webhook সেটিংসে দিলে মার্চেন্ট পেমেন্ট করার সাথে সাথেই অটো-অ্যাক্টিভ হবে:
+                  </li>
+                </ol>
+
+                <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    অটো-অ্যাক্টিভেশন Webhook URL
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-[11px] font-mono text-emerald-400 break-all">
+                      {`${typeof window !== 'undefined' ? window.location.origin : 'https://nirvorpay.xyz'}/api/v1/subscription/webhook`}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://nirvorpay.xyz'}/api/v1/subscription/webhook`;
+                        navigator.clipboard?.writeText(url);
+                        setCopiedWebhook(true);
+                        setTimeout(() => setCopiedWebhook(false), 2000);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold shrink-0 flex items-center gap-1"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>{copiedWebhook ? 'কপিড!' : 'কপি'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-900/40 text-[11px] text-amber-200 leading-relaxed">
+                  🔒 <strong>নিরাপত্তা গ্যারান্টি:</strong> আপনার Secret Key কখনোই পাবলিক API (`/api/v1/settings`) বা ব্রাউজারে প্রকাশ করা হয় না। সব চেকআউট ও ভেরিফিকেশন সার্ভার থেকে সুরক্ষিতভাবে সম্পন্ন হয়।
+                </div>
               </div>
             </div>
           </div>
@@ -1804,9 +2512,11 @@ export default function SuperAdminPage() {
                   onChange={(e: any) => setModalPlan(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-bold"
                 >
-                  <option value="starter">Starter (স্টার্টার - ১টি স্টোর)</option>
-                  <option value="pro">Pro (প্রো - ৩টি স্টোর ও প্রায়োরিটি)</option>
-                  <option value="enterprise">Enterprise (এন্টারপ্রাইজ - আনলিমিটেড)</option>
+                  {plansList.map((plan) => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.name} ({plan.store_limit >= 999 ? 'আনলিমিটেড' : `${plan.store_limit}টি`} স্টোর - ৳{plan.monthly_price}/মাস)
+                    </option>
+                  ))}
                 </select>
               </div>
 

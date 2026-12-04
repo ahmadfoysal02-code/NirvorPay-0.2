@@ -18,17 +18,45 @@ export interface ImageBannerSlide {
   is_active: boolean;
 }
 
+export interface PricingPlan {
+  id: string;
+  name: string;
+  tagline: string;
+  monthly_price: number;
+  yearly_price: number;
+  store_limit: number;
+  device_limit: number;
+  popular: boolean;
+  cta_text: string;
+  features: string[];
+  is_active: boolean;
+}
+
+export interface PlatformPaymentApiConfig {
+  enabled: boolean;
+  api_base_url: string;
+  app_id: string;
+  secret_key: string;
+}
+
 export interface SiteSettings {
   logo_url: string; // Custom image logo URL or base64 data URL
   logo_dark_url: string; // Optional dark version, or empty
   logo_height: number; // Image height in pixels (default 42)
+  favicon_url: string; // Site favicon URL or data URL
   brand_name: string;
+  support_phone: string;
+  support_whatsapp: string;
+  support_email: string;
+  support_hours: string;
   top_banner_enabled: boolean;
   top_banner_interval_ms: number;
   top_banner_slides: BannerSlide[];
   image_banner_enabled: boolean;
   image_banner_interval_ms: number;
   image_banner_slides: ImageBannerSlide[];
+  pricing_plans: PricingPlan[];
+  platform_payment_api: PlatformPaymentApiConfig;
 }
 
 export const defaultBannerSlides: BannerSlide[] = [
@@ -78,15 +106,90 @@ export const defaultImageBannerSlides: ImageBannerSlide[] = [
   },
 ];
 
+export const defaultPricingPlans: PricingPlan[] = [
+  {
+    id: 'starter',
+    name: 'Starter',
+    tagline: 'স্টার্টআপ ও নতুনদের জন্য',
+    monthly_price: 499,
+    yearly_price: 4990,
+    store_limit: 1,
+    device_limit: 1,
+    popular: false,
+    cta_text: '৭ দিনের ফ্রি ট্রায়াল শুরু করুন',
+    features: [
+      '১টি ওয়েবসাইট বা অনলাইন স্টোর',
+      '১টি অ্যান্ড্রয়েড এসএমএস সিঙ্ক ফোন',
+      'বিকাশ ও নগদ অটোমেটেড ভেরিফিকেশন',
+      'আনলিমিটেড ট্রানজেকশন প্রসেসিং',
+      '০% কোনো গেটওয়ে কমিশন নেই',
+    ],
+    is_active: true,
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    tagline: 'গ্রোয়িং ব্যবসার জন্য',
+    monthly_price: 999,
+    yearly_price: 9990,
+    store_limit: 3,
+    device_limit: 3,
+    popular: true,
+    cta_text: '৭ দিনের ফ্রি ট্রায়াল শুরু করুন',
+    features: [
+      '৩টি ওয়েবসাইট বা অনলাইন স্টোর',
+      '৩টি অ্যান্ড্রয়েড ফোন (মাল্টি-সিম)',
+      'বিকাশ, নগদ, রকেট ও উপায় অল-ইন-ওয়ান',
+      'ইনস্ট্যান্ট রিয়েল-টাইম ওয়েব হুক ও রিট্রাই',
+      'WooCommerce প্লাগইন ও REST API',
+      '২৪/৭ প্রায়োরিটি হোয়াটসঅ্যাপ সহায়তা',
+    ],
+    is_active: true,
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise',
+    tagline: 'বড় প্রতিষ্ঠান ও হাই ভলিউম',
+    monthly_price: 1999,
+    yearly_price: 19990,
+    store_limit: 999,
+    device_limit: 999,
+    popular: false,
+    cta_text: '৭ দিনের ফ্রি ট্রায়াল শুরু করুন',
+    features: [
+      'আনলিমিটেড ওয়েবসাইট বা ব্র্যান্ড',
+      'আনলিমিটেড অ্যান্ড্রয়েড ফোন পেয়ারিং',
+      'সকল পেমেন্ট গেটওয়ে আনলিমিটেড ভলিউম',
+      'ডেডিকেটেড একাউন্ট ম্যানেজার',
+      '৯৯.৯% আপটাইম SLA গ্যারান্টি',
+    ],
+    is_active: true,
+  },
+];
+
+export const defaultPlatformPaymentApi: PlatformPaymentApiConfig = {
+  enabled: false,
+  api_base_url: 'https://nirvorpay.xyz',
+  app_id: '',
+  secret_key: '',
+};
+
 export const defaultSiteSettings: SiteSettings = {
   logo_url: '/logo.svg',
   logo_dark_url: '/logo-dark.svg',
   logo_height: 42,
+  favicon_url: '/logo.svg',
   brand_name: 'নির্ভর পে (Nirvor Pay)',
+  support_phone: '',
+  support_whatsapp: '',
+  support_email: 'support@nirvorpay.xyz',
+  support_hours: 'সকাল ১০টা – রাত ১০টা (২৪/৭ অনলাইন)',
   top_banner_enabled: true,
   top_banner_interval_ms: 4500,
   top_banner_slides: defaultBannerSlides,
   image_banner_enabled: true,
   image_banner_interval_ms: 4500,
   image_banner_slides: defaultImageBannerSlides,
+  pricing_plans: defaultPricingPlans,
+  platform_payment_api: defaultPlatformPaymentApi,
 };

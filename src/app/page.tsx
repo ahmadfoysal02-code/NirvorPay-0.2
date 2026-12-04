@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import TopSlideBanner from '@/components/TopSlideBanner';
 import ImageSlideBanner from '@/components/ImageSlideBanner';
+import { defaultPricingPlans, PricingPlan } from '@/lib/siteSettingsTypes';
 import {
   ShieldCheck,
   Smartphone,
@@ -20,13 +21,43 @@ import {
   ExternalLink,
   Check,
   Menu,
-  X
+  X,
+  PhoneCall,
+  Mail
 } from 'lucide-react';
 
 export default function LandingPage() {
   const [testAmount, setTestAmount] = useState('150');
   const [pricingCycle, setPricingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>(defaultPricingPlans);
+  const [supportInfo, setSupportInfo] = useState({ phone: '', whatsapp: '', email: '', hours: '' });
+
+  useEffect(() => {
+    let active = true;
+    const loadSiteData = async () => {
+      try {
+        const res = await fetch('/api/v1/settings', { cache: 'no-store' });
+        const json = await res.json();
+        if (active && json?.success && json?.settings) {
+          const s = json.settings;
+          if (Array.isArray(s.pricing_plans) && s.pricing_plans.length > 0) {
+            setPricingPlans(s.pricing_plans.filter((p: PricingPlan) => p.is_active !== false));
+          }
+          setSupportInfo({
+            phone: s.support_phone || '',
+            whatsapp: s.support_whatsapp || '',
+            email: s.support_email || '',
+            hours: s.support_hours || '',
+          });
+        }
+      } catch {}
+    };
+    loadSiteData();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleOpenSignupCheckout = () => {
     window.location.href = '/signup';
@@ -452,198 +483,71 @@ export default function LandingPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Starter */}
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">স্টার্টআপ ও নতুনদের জন্য</span>
-                <h3 className="text-2xl font-black text-slate-900 mt-1 mb-4">Starter</h3>
-                <div className="flex items-baseline gap-1 mb-2">
-                  <span className="text-4xl font-black text-slate-900">
-                    ৳{pricingCycle === 'yearly' ? '৪,৯৯০' : '৪৯৯'}
-                  </span>
-                  <span className="text-slate-500 font-semibold text-sm">
-                    {pricingCycle === 'yearly' ? '/বছর' : '/মাস'}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mb-6">
-                  {pricingCycle === 'yearly' ? 'প্রতি মাসে মাত্র ৳৪১৬ (২০% সাশ্রয়ী)' : 'প্রতি মাসে স্বয়ংক্রিয় রিনিউয়াল'}
-                </p>
+            {pricingPlans.map((plan) => {
+              const displayPrice = pricingCycle === 'yearly' ? plan.yearly_price : plan.monthly_price;
+              const monthlyEquiv = Math.round((plan.yearly_price || 0) / 12);
 
-                <div className="space-y-3.5 pt-6 border-t border-slate-100 text-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700"><strong>১টি</strong> ওয়েবসাইট বা অনলাইন স্টোর</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700"><strong>১টি</strong> অ্যান্ড্রয়েড এসএমএস সিঙ্ক ফোন</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">বিকাশ ও নগদ অটোমেটেড ভেরিফিকেশন</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">আনলিমিটেড ট্রানজেকশন প্রসেসিং</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">০% কোনো গেটওয়ে কমিশন নেই</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-8">
-                <Link
-                  href="/signup"
-                  className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-center block transition-all"
+              return (
+                <div
+                  key={plan.id}
+                  className={`bg-white rounded-3xl p-8 flex flex-col justify-between transition-shadow relative ${
+                    plan.popular
+                      ? 'border-2 border-emerald-600 shadow-xl shadow-emerald-500/10'
+                      : 'border border-slate-200 shadow-sm hover:shadow-md'
+                  }`}
                 >
-                  ৭ দিনের ফ্রি ট্রায়াল শুরু করুন
-                </Link>
-              </div>
-            </div>
+                  {plan.popular && (
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-black px-4 py-1 rounded-full shadow-md">
+                      সবচেয়ে জনপ্রিয় প্যাকেজ
+                    </div>
+                  )}
 
-            {/* Pro */}
-            <div className="bg-white rounded-3xl p-8 border-2 border-emerald-600 shadow-xl shadow-emerald-500/10 relative flex flex-col justify-between">
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-black px-4 py-1 rounded-full shadow-md">
-                সবচেয়ে জনপ্রিয় প্যাকেজ
-              </div>
+                  <div>
+                    <span className={`text-xs font-bold uppercase tracking-wider ${plan.popular ? 'text-emerald-700' : 'text-slate-500'}`}>
+                      {plan.tagline || 'প্যাকেজ প্ল্যান'}
+                    </span>
+                    <h3 className="text-2xl font-black text-slate-900 mt-1 mb-4">{plan.name}</h3>
+                    <div className="flex items-baseline gap-1 mb-2">
+                      <span className="text-4xl font-black text-slate-900">
+                        ৳{Number(displayPrice || 0).toLocaleString('bn-BD')}
+                      </span>
+                      <span className="text-slate-500 font-semibold text-sm">
+                        {pricingCycle === 'yearly' ? '/বছর' : '/মাস'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mb-6">
+                      {pricingCycle === 'yearly'
+                        ? `প্রতি মাসে মাত্র ৳${monthlyEquiv.toLocaleString('bn-BD')} (সাশ্রয়ী)`
+                        : 'প্রতি মাসে স্বয়ংক্রিয় রিনিউয়াল'}
+                    </p>
 
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">গ্রোয়িং ব্যবসার জন্য</span>
-                <h3 className="text-2xl font-black text-slate-900 mt-1 mb-4">Pro</h3>
-                <div className="flex items-baseline gap-1 mb-2">
-                  <span className="text-4xl font-black text-slate-900">
-                    ৳{pricingCycle === 'yearly' ? '৯,৯৯০' : '৯৯৯'}
-                  </span>
-                  <span className="text-slate-500 font-semibold text-sm">
-                    {pricingCycle === 'yearly' ? '/বছর' : '/মাস'}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mb-6">
-                  {pricingCycle === 'yearly' ? 'প্রতি মাসে মাত্র ৳৮৩২ (২০% সাশ্রয়ী)' : 'প্রতি মাসে স্বয়ংক্রিয় রিনিউয়াল'}
-                </p>
+                    <div className="space-y-3.5 pt-6 border-t border-slate-100 text-sm">
+                      {(plan.features || []).map((feat, fIdx) => (
+                        <div key={fIdx} className="flex items-center gap-3">
+                          <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                            <Check className="w-3.5 h-3.5" />
+                          </div>
+                          <span className="text-slate-700">{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
-                <div className="space-y-3.5 pt-6 border-t border-slate-100 text-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700"><strong>৩টি</strong> ওয়েবসাইট বা অনলাইন স্টোর</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700"><strong>৩টি</strong> অ্যান্ড্রয়েড ফোন (মাল্টি-সিম)</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">বিকাশ, নগদ, রকেট ও উপায় অল-ইন-ওয়ান</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">ইনস্ট্যান্ট রিয়েল-টাইম ওয়েব হুক ও রিট্রাই</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">WooCommerce প্লাগইন ও REST API</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">২৪/৭ প্রায়োরিটি হোয়াটসঅ্যাপ সহায়তা</span>
+                  <div className="pt-8">
+                    <Link
+                      href={`/dashboard/billing?plan=${encodeURIComponent(plan.id)}&cycle=${pricingCycle}`}
+                      className={`w-full py-4 font-bold rounded-2xl text-center block transition-all ${
+                        plan.popular
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/30'
+                          : 'bg-slate-900 hover:bg-slate-800 text-white'
+                      }`}
+                    >
+                      {plan.cta_text || '৭ দিনের ফ্রি ট্রায়াল শুরু করুন'}
+                    </Link>
                   </div>
                 </div>
-              </div>
-
-              <div className="pt-8">
-                <Link
-                  href="/signup"
-                  className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-center block transition-all shadow-lg shadow-emerald-600/30"
-                >
-                  ৭ দিনের ফ্রি ট্রায়াল শুরু করুন
-                </Link>
-              </div>
-            </div>
-
-            {/* Enterprise */}
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">বড় প্রতিষ্ঠান ও হাই ভলিউম</span>
-                <h3 className="text-2xl font-black text-slate-900 mt-1 mb-4">Enterprise</h3>
-                <div className="flex items-baseline gap-1 mb-2">
-                  <span className="text-4xl font-black text-slate-900">
-                    ৳{pricingCycle === 'yearly' ? '১৯,৯৯০' : '১,৯৯৯'}
-                  </span>
-                  <span className="text-slate-500 font-semibold text-sm">
-                    {pricingCycle === 'yearly' ? '/বছর' : '/মাস'}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mb-6">
-                  {pricingCycle === 'yearly' ? 'প্রতি মাসে মাত্র ৳১,৬৬৫ (২০% সাশ্রয়ী)' : 'প্রতি মাসে স্বয়ংক্রিয় রিনিউয়াল'}
-                </p>
-
-                <div className="space-y-3.5 pt-6 border-t border-slate-100 text-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700"><strong>আনলিমিটেড</strong> ওয়েবসাইট বা ব্র্যান্ড</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700"><strong>আনলিমিটেড</strong> অ্যান্ড্রয়েড ফোন পেয়ারিং</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">সকল পেমেন্ট গেটওয়ে আনলিমিটেড ভলিউম</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">ডেডিকেটেড একাউন্ট ম্যানেজার</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-slate-700">৯৯.৯% আপটাইম SLA গ্যারান্টি</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-8">
-                <Link
-                  href="/signup"
-                  className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-center block transition-all"
-                >
-                  ৭ দিনের ফ্রি ট্রায়াল শুরু করুন
-                </Link>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -661,6 +565,18 @@ export default function LandingPage() {
               <Link href="#pricing" className="hover:text-emerald-400 transition-colors">প্রাইসিং প্যাকেজ</Link>
               <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">মার্চেন্ট ড্যাশবোর্ড</Link>
               <Link href="/docs" className="hover:text-emerald-400 transition-colors">ইন্টিগ্রেশন ডকস</Link>
+              {supportInfo.phone && (
+                <a href={`tel:${supportInfo.phone}`} className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white transition-colors">
+                  <PhoneCall className="w-3.5 h-3.5" />
+                  <span>{supportInfo.phone}</span>
+                </a>
+              )}
+              {supportInfo.email && (
+                <a href={`mailto:${supportInfo.email}`} className="inline-flex items-center gap-1.5 hover:text-emerald-300 transition-colors">
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>{supportInfo.email}</span>
+                </a>
+              )}
             </div>
           </div>
 
