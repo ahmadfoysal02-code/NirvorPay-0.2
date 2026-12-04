@@ -6,11 +6,13 @@ import { parseIncomingSms } from './smsParser';
 import { dispatchWebhook } from './webhook';
 import { 
   syncPaymentCreatedToSupabase, 
+  syncPaymentMethodToSupabase,
   syncPaymentVerifiedToSupabase, 
   syncRawSmsToSupabase, 
   syncDeviceToSupabase, 
   syncBrandToSupabase,
-  syncMerchantToSupabase 
+  syncMerchantToSupabase,
+  deleteBrandFromSupabase
 } from './supabaseSync';
 import { supabase, isSupabaseConfigured } from './supabase';
 import { hashPassword, verifyPassword } from './auth';
@@ -535,8 +537,6 @@ export function getBrandById(brandId: string): Brand | null {
 }
 
 export async function getBrandByIdAsync(brandId: string): Promise<Brand | null> {
-  const local = getBrandById(brandId);
-  if (local) return local;
   if (isSupabaseConfigured && supabase && brandId) {
     try {
       const { data, error } = await supabase
@@ -547,22 +547,57 @@ export async function getBrandByIdAsync(brandId: string): Promise<Brand | null> 
       if (data && data.length > 0 && !error) {
         const brand = data[0] as Brand;
         const store = loadStore();
-        if (!store.brands.some(b => b.id === brand.id)) {
+        const idx = store.brands.findIndex(b => b.id === brand.id);
+        if (idx >= 0) {
+          store.brands[idx] = { ...store.brands[idx], ...brand };
+        } else {
           store.brands.push(brand);
-          saveStore(store);
         }
+        saveStore(store);
         return brand;
       }
     } catch {
       // ignore
     }
   }
-  return null;
+  return getBrandById(brandId);
 }
 
 export function getBrandByAppId(appId: string): Brand | null {
+  const cleanAppId = appId.trim();
   const store = loadStore();
-  return store.brands.find(b => b.app_id === appId) || null;
+  return store.brands.find(b => b.app_id === cleanAppId) || null;
+}
+
+export async function getBrandByAppIdAsync(appId: string): Promise<Brand | null> {
+  const cleanAppId = appId.trim();
+  if (!cleanAppId) return null;
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('brands')
+        .select('*')
+        .eq('app_id', cleanAppId)
+        .limit(1);
+      if (data && data.length > 0 && !error) {
+        const brand = data[0] as Brand;
+        const store = loadStore();
+        const idx = store.brands.findIndex(b => b.id === brand.id);
+        if (idx >= 0) {
+          store.brands[idx] = { ...store.brands[idx], ...brand };
+        } else {
+          store.brands.push(brand);
+        }
+        saveStore(store);
+        return brand;
+      }
+    } catch {
+      // fallback to local
+    }
+  }
+
+  return getBrandByAppId(cleanAppId);
 }
 
 export function createBrand(data: {
@@ -636,6 +671,20 @@ export function deleteBrand(id: string): boolean {
   store.brands = store.brands.filter(b => b.id !== id);
   saveStore(store);
   return store.brands.length < initialLength;
+}
+
+export async function deleteBrandAsync(id: string, merchantId?: string): Promise<boolean> {
+  if (merchantId) {
+    const merchantBrands = await getBrandsAsync(merchantId);
+    if (merchantBrands.length <= 1) {
+      return false;
+    }
+  }
+  const store = loadStore();
+  store.brands = store.brands.filter(b => b.id !== id);
+  saveStore(store);
+  await deleteBrandFromSupabase(id);
+  return true;
 }
 
 // ====================================================================
@@ -963,6 +1012,52 @@ export function createPaymentRequest(data: {
   return getPaymentRequest(id)!;
 }
 
+export async function createPaymentRequestAsync(data: {
+  brand_id: string;
+  order_id: string;
+  amount: number;
+  customer_name?: string;
+  customer_phone?: string;
+  customer_email?: string;
+  redirect_url?: string;
+  cancel_url?: string;
+}): Promise<PaymentRequest> {
+  const store = loadStore();
+  const id = 'pay_' + crypto.randomBytes(8).toString('hex');
+  const expiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
+
+  const payment: PaymentRequest = {
+    id,
+    brand_id: data.brand_id,
+    order_id: data.order_id,
+    amount: data.amount,
+    currency: 'BDT',
+    customer_name: data.customer_name || '',
+    customer_phone: data.customer_phone || '',
+    customer_email: data.customer_email || '',
+    redirect_url: data.redirect_url || '',
+    cancel_url: data.cancel_url || '',
+    status: 'PENDING',
+    webhook_delivered: false,
+    expires_at: expiresAt,
+    created_at: new Date().toISOString(),
+  };
+
+  store.payment_requests.unshift(payment);
+  saveStore(store);
+
+  const syncRes = await syncPaymentCreatedToSupabase(payment);
+  if (!syncRes.ok) {
+    throw new Error(`পেমেন্ট ডেটাবেসে সংরক্ষণ করা যায়নি: ${syncRes.error}`);
+  }
+
+  const brand = await getBrandByIdAsync(data.brand_id);
+  return {
+    ...payment,
+    brand: brand || undefined,
+  };
+}
+
 export function getPaymentRequest(id: string): PaymentRequest | null {
   const store = loadStore();
   const payment = store.payment_requests.find(p => p.id === id);
@@ -974,6 +1069,42 @@ export function getPaymentRequest(id: string): PaymentRequest | null {
   };
 }
 
+export async function getPaymentRequestAsync(id: string): Promise<PaymentRequest | null> {
+  if (isSupabaseConfigured && supabase && id) {
+    try {
+      const { data, error } = await supabase
+        .from('payment_requests')
+        .select('*')
+        .eq('id', id)
+        .limit(1);
+      if (data && data.length > 0 && !error) {
+        const row = data[0] as PaymentRequest;
+        const normalized: PaymentRequest = {
+          ...row,
+          amount: Number(row.amount),
+        };
+        const store = loadStore();
+        const idx = store.payment_requests.findIndex(p => p.id === normalized.id);
+        if (idx >= 0) {
+          store.payment_requests[idx] = { ...store.payment_requests[idx], ...normalized };
+        } else {
+          store.payment_requests.unshift(normalized);
+        }
+        saveStore(store);
+
+        const brand = await getBrandByIdAsync(normalized.brand_id);
+        return {
+          ...normalized,
+          brand: brand || undefined,
+        };
+      }
+    } catch {
+      // fallback to local
+    }
+  }
+  return getPaymentRequest(id);
+}
+
 export function updatePaymentMethodSelection(paymentId: string, method: PaymentMethodType, targetNumber: string) {
   const store = loadStore();
   const payment = store.payment_requests.find(p => p.id === paymentId);
@@ -982,6 +1113,15 @@ export function updatePaymentMethodSelection(paymentId: string, method: PaymentM
     payment.target_number = targetNumber;
     saveStore(store);
   }
+}
+
+export async function updatePaymentMethodSelectionAsync(
+  paymentId: string,
+  method: PaymentMethodType,
+  targetNumber: string
+) {
+  updatePaymentMethodSelection(paymentId, method, targetNumber);
+  await syncPaymentMethodToSupabase(paymentId, method, targetNumber);
 }
 
 // ====================================================================
@@ -1101,6 +1241,183 @@ export function recordIncomingSms(deviceToken: string, sender: string, rawMessag
  * The system matches against the shared SMS pool of the merchant,
  * ensuring seamless verification across all merchant websites!
  */
+export async function verifyPaymentWithTrxIdAsync(
+  paymentId: string,
+  trxIdInput: string
+): Promise<VerificationResult> {
+  const cleanTrx = trxIdInput.trim().toUpperCase();
+  if (!cleanTrx || cleanTrx.length < 5) {
+    return { success: false, message: 'অনুগ্রহ করে সঠিক ট্রানজেকশন আইডি (TrxID) দিন।' };
+  }
+
+  const payment = await getPaymentRequestAsync(paymentId);
+  if (!payment) {
+    return { success: false, message: 'পেমেন্ট রিকোয়েস্ট পাওয়া যায়নি।' };
+  }
+
+  if (payment.status === 'COMPLETED') {
+    return {
+      success: true,
+      status: 'COMPLETED',
+      amount: Number(payment.amount),
+      trxId: payment.trx_id,
+      paidAt: payment.paid_at,
+      message: 'পেমেন্ট ইতিমধ্যে সফলভাবে পরিশোধ করা হয়েছে।',
+    };
+  }
+
+  if (new Date(payment.expires_at).getTime() < Date.now()) {
+    return { success: false, message: 'পেমেন্টের নির্ধারিত সময় শেষ হয়ে গেছে। পুনরায় চেষ্টা করুন।' };
+  }
+
+  const currentBrand = payment.brand || (await getBrandByIdAsync(payment.brand_id));
+  const merchantId = currentBrand?.merchant_id || '';
+  const merchantBrands = merchantId ? await getBrandsAsync(merchantId) : [];
+  const merchantBrandIds = new Set(merchantBrands.map(b => b.id));
+  merchantBrandIds.add(payment.brand_id);
+  const brandIdList = Array.from(merchantBrandIds);
+
+  const store = loadStore();
+  let matchedSms: RawSms | undefined;
+  let alreadyClaimedSms: RawSms | undefined;
+
+  if (isSupabaseConfigured && supabase && brandIdList.length > 0) {
+    try {
+      const { data: smsRows, error } = await supabase
+        .from('raw_sms')
+        .select('*')
+        .in('brand_id', brandIdList)
+        .ilike('trx_id', cleanTrx)
+        .order('created_at', { ascending: false });
+
+      if (smsRows && !error) {
+        const normalizedRows = smsRows
+          .map((row: any) => ({ ...row, amount: Number(row.amount || 0) } as RawSms))
+          .filter(s => (s.trx_id || '').trim().toUpperCase() === cleanTrx);
+
+        matchedSms = normalizedRows.find(s => !s.is_claimed);
+        if (!matchedSms) {
+          alreadyClaimedSms = normalizedRows.find(s => s.is_claimed);
+        }
+      }
+    } catch (err) {
+      console.warn('[verifyPaymentWithTrxIdAsync Supabase SMS lookup error]:', err);
+    }
+  }
+
+  if (!matchedSms && !alreadyClaimedSms) {
+    matchedSms = store.raw_sms.find(
+      s =>
+        merchantBrandIds.has(s.brand_id) &&
+        s.trx_id.trim().toUpperCase() === cleanTrx &&
+        !s.is_claimed
+    );
+    if (!matchedSms) {
+      alreadyClaimedSms = store.raw_sms.find(
+        s =>
+          merchantBrandIds.has(s.brand_id) &&
+          s.trx_id.trim().toUpperCase() === cleanTrx &&
+          s.is_claimed
+      );
+    }
+  }
+
+  if (!matchedSms) {
+    if (alreadyClaimedSms) {
+      return { success: false, message: 'এই TrxID টি ইতিমধ্যে অন্য একটি অর্ডারে ব্যবহার করা হয়েছে!' };
+    }
+    return {
+      success: false,
+      message:
+        'TrxID টি এখনো সার্ভারে আসেনি। এসএমএস আসতে কয়েক সেকেন্ড লাগতে পারে, অনুগ্রহ করে ৩-৫ সেকেন্ড অপেক্ষা করে আবার "ভেরিফাই করুন" চাপুন।',
+    };
+  }
+
+  const receivedAmount = Number(matchedSms.amount || 0);
+  const requiredAmount = Number(payment.amount || 0);
+  if (receivedAmount < requiredAmount) {
+    return {
+      success: false,
+      message: `টাকার পরিমাণ মেলেনি! প্রয়োজনীয়: ৳${requiredAmount}, কিন্তু প্রাপ্ত: ৳${receivedAmount}`,
+    };
+  }
+
+  const paidAt = new Date().toISOString();
+
+  // Atomically claim SMS in Supabase first (prevents concurrent double-spend across isolates)
+  if (isSupabaseConfigured && supabase) {
+    const { data: claimedRows, error: claimErr } = await supabase
+      .from('raw_sms')
+      .update({
+        is_claimed: true,
+        claimed_by_payment_id: payment.id,
+        brand_id: payment.brand_id,
+      })
+      .eq('id', matchedSms.id)
+      .eq('is_claimed', false)
+      .select('id');
+
+    if (claimErr) {
+      return { success: false, message: 'ভেরিফিকেশন আপডেট করা যায়নি, আবার চেষ্টা করুন।' };
+    }
+    if (!claimedRows || claimedRows.length === 0) {
+      return { success: false, message: 'এই TrxID টি ইতিমধ্যে অন্য একটি অর্ডারে ব্যবহার করা হয়েছে!' };
+    }
+  }
+
+  // Mirror state locally
+  const localSmsIdx = store.raw_sms.findIndex(s => s.id === matchedSms!.id);
+  if (localSmsIdx >= 0) {
+    store.raw_sms[localSmsIdx].is_claimed = true;
+    store.raw_sms[localSmsIdx].claimed_by_payment_id = payment.id;
+    store.raw_sms[localSmsIdx].brand_id = payment.brand_id;
+  }
+
+  const localPayIdx = store.payment_requests.findIndex(p => p.id === payment.id);
+  if (localPayIdx >= 0) {
+    store.payment_requests[localPayIdx].status = 'COMPLETED';
+    store.payment_requests[localPayIdx].trx_id = cleanTrx;
+    store.payment_requests[localPayIdx].paid_at = paidAt;
+  }
+  saveStore(store);
+
+  // Dispatch webhook & await completion before Cloudflare Worker terminates the request
+  let webhookDelivered = false;
+  let webhookResponse = '';
+  if (currentBrand?.webhook_url && currentBrand.secret_key) {
+    const webhookPayload = {
+      event: 'payment.completed' as const,
+      payment_id: payment.id,
+      order_id: payment.order_id,
+      amount: requiredAmount,
+      currency: payment.currency || 'BDT',
+      trx_id: cleanTrx,
+      payment_method: payment.payment_method || matchedSms.provider,
+      customer_phone: matchedSms.customer_phone || payment.customer_phone,
+      paid_at: paidAt,
+      brand_id: payment.brand_id,
+    };
+
+    const whRes = await dispatchWebhook(currentBrand.webhook_url, currentBrand.secret_key, webhookPayload);
+    webhookDelivered = whRes.success;
+    webhookResponse = whRes.response || '';
+  }
+
+  await syncPaymentVerifiedToSupabase(payment.id, 'COMPLETED', cleanTrx, paidAt, {
+    webhook_delivered: webhookDelivered,
+    webhook_response: webhookResponse,
+  });
+
+  return {
+    success: true,
+    status: 'COMPLETED',
+    amount: requiredAmount,
+    trxId: cleanTrx,
+    paidAt,
+    message: 'অভিনন্দন! আপনার পেমেন্ট সফলভাবে ভেরিফাই হয়েছে।',
+  };
+}
+
 export function verifyPaymentWithTrxId(paymentId: string, trxIdInput: string): VerificationResult {
   const cleanTrx = trxIdInput.trim().toUpperCase();
   if (!cleanTrx || cleanTrx.length < 5) {
@@ -1230,9 +1547,112 @@ export function manualVerifyPayment(paymentId: string, manualTrxId: string, note
   return true;
 }
 
+export async function manualVerifyPaymentAsync(
+  paymentId: string,
+  manualTrxId: string,
+  merchantId: string
+): Promise<boolean> {
+  const payment = await getPaymentRequestAsync(paymentId);
+  if (!payment) return false;
+
+  const brand = payment.brand || (await getBrandByIdAsync(payment.brand_id));
+  if (brand && brand.merchant_id !== merchantId) {
+    return false;
+  }
+
+  const cleanTrx = manualTrxId.trim().toUpperCase();
+  const paidAt = new Date().toISOString();
+
+  const store = loadStore();
+  const idx = store.payment_requests.findIndex(p => p.id === paymentId);
+  if (idx >= 0) {
+    store.payment_requests[idx].status = 'COMPLETED';
+    store.payment_requests[idx].trx_id = cleanTrx;
+    store.payment_requests[idx].paid_at = paidAt;
+    saveStore(store);
+  }
+
+  let webhookDelivered = false;
+  let webhookResponse = '';
+  if (brand?.webhook_url && brand.secret_key) {
+    const whRes = await dispatchWebhook(brand.webhook_url, brand.secret_key, {
+      event: 'payment.completed',
+      payment_id: payment.id,
+      order_id: payment.order_id,
+      amount: Number(payment.amount),
+      currency: payment.currency || 'BDT',
+      trx_id: cleanTrx,
+      payment_method: payment.payment_method || 'manual',
+      customer_phone: payment.customer_phone,
+      paid_at: paidAt,
+      brand_id: payment.brand_id,
+    });
+    webhookDelivered = whRes.success;
+    webhookResponse = whRes.response || '';
+  }
+
+  await syncPaymentVerifiedToSupabase(payment.id, 'COMPLETED', cleanTrx, paidAt, {
+    webhook_delivered: webhookDelivered,
+    webhook_response: webhookResponse,
+  });
+  return true;
+}
+
 // ====================================================================
 // REPORTING & METRICS
 // ====================================================================
+
+export async function hydrateMerchantPaymentsAsync(merchantId: string): Promise<void> {
+  const brands = await getBrandsAsync(merchantId);
+  const brandIds = brands.map(b => b.id);
+  if (brandIds.length === 0 || !isSupabaseConfigured || !supabase) return;
+
+  try {
+    const { data, error } = await supabase
+      .from('payment_requests')
+      .select('*')
+      .in('brand_id', brandIds)
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (data && !error) {
+      const store = loadStore();
+      for (const row of data) {
+        const normalized: PaymentRequest = {
+          ...(row as PaymentRequest),
+          amount: Number((row as any).amount),
+        };
+        const idx = store.payment_requests.findIndex(p => p.id === normalized.id);
+        if (idx >= 0) {
+          store.payment_requests[idx] = { ...store.payment_requests[idx], ...normalized };
+        } else {
+          store.payment_requests.push(normalized);
+        }
+      }
+      store.payment_requests.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      saveStore(store);
+    }
+  } catch {
+    // fallback to local
+  }
+}
+
+export async function getTransactionsAsync(options: {
+  merchant_id: string;
+  brand_id?: string;
+  status?: string;
+  limit?: number;
+}): Promise<PaymentRequest[]> {
+  await hydrateMerchantPaymentsAsync(options.merchant_id);
+  return getTransactions(options);
+}
+
+export async function getDashboardMetricsAsync(merchantId: string) {
+  await hydrateMerchantPaymentsAsync(merchantId);
+  await getDevicesAsync(undefined, merchantId);
+  return getDashboardMetrics(merchantId);
+}
 
 export function getTransactions(options?: {
   merchant_id?: string;

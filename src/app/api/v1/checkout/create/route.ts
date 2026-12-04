@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getBrandByAppId, createPaymentRequest } from '@/lib/db';
+import { getBrandByAppIdAsync, createPaymentRequestAsync } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   try {
-    const appId = req.headers.get('x-app-id');
-    const secretKey = req.headers.get('x-secret-key');
+    const appId = req.headers.get('x-app-id')?.trim();
+    const secretKey = req.headers.get('x-secret-key')?.trim();
 
     if (!appId || !secretKey) {
       return NextResponse.json(
@@ -13,8 +13,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const brand = getBrandByAppId(appId);
-    if (!brand || brand.secret_key !== secretKey || !brand.is_active) {
+    const brand = await getBrandByAppIdAsync(appId);
+    if (!brand || brand.secret_key.trim() !== secretKey || !brand.is_active) {
       return NextResponse.json(
         { success: false, message: 'Invalid API credentials or inactive brand.' },
         { status: 403 }
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const payment = createPaymentRequest({
+    const payment = await createPaymentRequestAsync({
       brand_id: brand.id,
       order_id: String(order_id),
       amount: Number(amount),

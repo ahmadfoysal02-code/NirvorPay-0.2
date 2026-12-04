@@ -1,21 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getBrands, getDevices, recordIncomingSms } from '@/lib/db';
+import { getBrandsAsync, getDevicesAsync, recordIncomingSmsAsync } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
     const session = getSessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ success: false, message: 'লগইন আবশ্যক।' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { brand_id, provider = 'bkash', amount = 500, trx_id, sender_phone = '01711002233' } = body;
 
-    const brands = getBrands(session?.merchantId);
+    const brands = await getBrandsAsync(session.merchantId);
     const targetBrand = brand_id ? brands.find(b => b.id === brand_id) : brands[0];
 
     if (!targetBrand) {
       return NextResponse.json({ success: false, message: 'No active brand found' }, { status: 404 });
     }
 
-    const devices = getDevices(targetBrand.id, session?.merchantId);
+    const devices = await getDevicesAsync(targetBrand.id, session.merchantId);
     const deviceToken = devices.find(d => d.device_token)?.device_token || '';
 
     if (!deviceToken) {
@@ -44,7 +48,7 @@ export async function POST(req: NextRequest) {
       rawMessage = `Received Tk ${Number(amount).toFixed(2)} from ${sender_phone}. TrxID: ${generatedTrx}`;
     }
 
-    const syncRes = recordIncomingSms(deviceToken, sender, rawMessage);
+    const syncRes = await recordIncomingSmsAsync(deviceToken, sender, rawMessage);
 
     return NextResponse.json({
       success: true,

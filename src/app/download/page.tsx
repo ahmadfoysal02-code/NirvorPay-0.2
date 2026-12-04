@@ -53,7 +53,7 @@ export default function DownloadAppPage() {
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200">
             <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v2.0.0 (Play Protect Safe)</span>
+            <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v2.1.0 (Play Protect Safe)</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-950 tracking-tight leading-[1.2]">
@@ -67,12 +67,12 @@ export default function DownloadAppPage() {
           {/* Download CTA Box */}
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
-              href="/nirvorpay-sync.apk"
-              download="nirvorpay-sync.apk"
+              href="/app-release.apk"
+              download="nirvorpay-sync-v2.1.0.apk"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base px-8 py-4 rounded-2xl shadow-xl shadow-emerald-600/30 transition-all hover:-translate-y-0.5 group"
             >
               <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
-              <span>APK ডাউনলোড করুন (v2.0.0)</span>
+              <span>APK ডাউনলোড করুন (v2.1.0)</span>
             </a>
 
             <Link

@@ -301,7 +301,7 @@ export default function DevicesPage() {
             <div className="text-xs text-slate-600 space-y-1.5 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
               <p className="font-bold text-slate-800">সহজ নিয়ম:</p>
               <p>১. ফোনে নির্ভর পে APK ইনস্টল করুন।</p>
-              <p>২. SMS পারমিশন অ্যালাও করুন।</p>
+              <p>২. নোটিফিকেশন অ্যাক্সেস অনুমতি (Notification Access) চালু করুন।</p>
               <p>৩. এই পেয়ারিং কোডটি দিয়ে "কানেক্ট করুন" চাপুন।</p>
             </div>
 

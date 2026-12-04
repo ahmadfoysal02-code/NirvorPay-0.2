@@ -36,10 +36,10 @@ export async function syncMerchantToSupabase(
   }
 }
 
-export async function syncPaymentCreatedToSupabase(payment: PaymentRequest) {
-  if (!isSupabaseConfigured || !supabase) return;
+export async function syncPaymentCreatedToSupabase(payment: PaymentRequest): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { ok: true };
   try {
-    await supabase.from('payment_requests').upsert({
+    const { error } = await supabase.from('payment_requests').upsert({
       id: payment.id,
       brand_id: payment.brand_id,
       order_id: payment.order_id,
@@ -57,21 +57,71 @@ export async function syncPaymentCreatedToSupabase(payment: PaymentRequest) {
       expires_at: payment.expires_at,
       created_at: payment.created_at,
     });
-  } catch (err) {
+    if (error) {
+      console.error('[Supabase Upsert Error - Create Payment]:', error);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch (err: any) {
     console.error('[Supabase Sync Error - Create Payment]:', err);
+    return { ok: false, error: err?.message || 'Supabase sync error' };
   }
 }
 
-export async function syncPaymentVerifiedToSupabase(paymentId: string, status: string, trxId: string, paidAt: string) {
+export async function syncPaymentMethodToSupabase(
+  paymentId: string,
+  paymentMethod: string,
+  targetNumber: string
+) {
   if (!isSupabaseConfigured || !supabase) return;
   try {
-    await supabase.from('payment_requests').update({
+    const { error } = await supabase
+      .from('payment_requests')
+      .update({
+        payment_method: paymentMethod,
+        target_number: targetNumber,
+      })
+      .eq('id', paymentId);
+    if (error) console.error('[Supabase Update Error - Payment Method]:', error);
+  } catch (err) {
+    console.error('[Supabase Sync Error - Payment Method]:', err);
+  }
+}
+
+export async function syncPaymentVerifiedToSupabase(
+  paymentId: string,
+  status: string,
+  trxId: string,
+  paidAt: string,
+  extra?: { webhook_delivered?: boolean; webhook_response?: string }
+) {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    const payload: Record<string, any> = {
       status,
       trx_id: trxId,
       paid_at: paidAt,
-    }).eq('id', paymentId);
+    };
+    if (typeof extra?.webhook_delivered === 'boolean') {
+      payload.webhook_delivered = extra.webhook_delivered;
+    }
+    if (typeof extra?.webhook_response === 'string') {
+      payload.webhook_response = extra.webhook_response;
+    }
+    const { error } = await supabase.from('payment_requests').update(payload).eq('id', paymentId);
+    if (error) console.error('[Supabase Update Error - Verify Payment]:', error);
   } catch (err) {
     console.error('[Supabase Sync Error - Verify Payment]:', err);
+  }
+}
+
+export async function deleteBrandFromSupabase(brandId: string) {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    const { error } = await supabase.from('brands').delete().eq('id', brandId);
+    if (error) console.error('[Supabase Delete Error - Brand]:', error);
+  } catch (err) {
+    console.error('[Supabase Sync Error - Delete Brand]:', err);
   }
 }
 

@@ -4,20 +4,25 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.*
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -27,29 +32,55 @@ class MainActivity : AppCompatActivity() {
     private val uiScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     private lateinit var statusText: TextView
+    private lateinit var appVersionText: TextView
+    private lateinit var connectedStoreText: TextView
     private lateinit var notifStatusText: TextView
     private lateinit var lastSyncText: TextView
+    private lateinit var updateTitleText: TextView
+    private lateinit var updateNotesText: TextView
+    private lateinit var updateCard: LinearLayout
+    private lateinit var connectedSection: LinearLayout
+    private lateinit var step2Card: LinearLayout
     private lateinit var codeInput: EditText
     private lateinit var urlInput: EditText
     private lateinit var pairButton: Button
     private lateinit var notifPermButton: Button
     private lateinit var disconnectButton: Button
+    private lateinit var updateButton: Button
+
+    private var pendingUpdateApkUrl: String? = null
+    private var awaitingInstallPermission = false
+    private var isDownloadingUpdate = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         statusText = findViewById(R.id.tvStatus)
+        appVersionText = findViewById(R.id.tvAppVersion)
+        connectedStoreText = findViewById(R.id.tvConnectedStore)
         notifStatusText = findViewById(R.id.tvNotifStatus)
         lastSyncText = findViewById(R.id.tvLastSync)
+        updateTitleText = findViewById(R.id.tvUpdateTitle)
+        updateNotesText = findViewById(R.id.tvUpdateNotes)
+        updateCard = findViewById(R.id.layoutUpdateCard)
+        connectedSection = findViewById(R.id.layoutConnectedSection)
+        step2Card = findViewById(R.id.layoutStep2Card)
         codeInput = findViewById(R.id.etPairingCode)
         urlInput = findViewById(R.id.etServerUrl)
         pairButton = findViewById(R.id.btnPair)
         notifPermButton = findViewById(R.id.btnNotifPermission)
         disconnectButton = findViewById(R.id.btnDisconnect)
+        updateButton = findViewById(R.id.btnUpdateApp)
 
+        appVersionText.text = "ভার্সন v${getCurrentVersionName()}"
         loadSavedSettings()
         requestPostNotificationIfNeeded()
+        checkForAppUpdate()
+
+        updateButton.setOnClickListener {
+            startInAppUpdate()
+        }
 
         notifPermButton.setOnClickListener {
             try {
@@ -77,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         disconnectButton.setOnClickListener {
             val prefs = getSharedPreferences("nirvor_prefs", Context.MODE_PRIVATE)
             prefs.edit().remove("device_token").remove("brand_name").apply()
+            codeInput.setText("")
             stopService(Intent(this, SyncForegroundService::class.java))
             loadSavedSettings()
             Toast.makeText(this, "ডিভাইস ডিসকানেক্ট করা হয়েছে", Toast.LENGTH_SHORT).show()
@@ -91,6 +123,12 @@ class MainActivity : AppCompatActivity() {
         if (!lastSync.isNullOrBlank()) {
             lastSyncText.visibility = View.VISIBLE
             lastSyncText.text = "সর্বশেষ সিঙ্ক: $lastSync"
+        }
+        if (awaitingInstallPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (packageManager.canRequestPackageInstalls()) {
+                awaitingInstallPermission = false
+                startInAppUpdate()
+            }
         }
     }
 
@@ -117,16 +155,18 @@ class MainActivity : AppCompatActivity() {
         urlInput.setText(server)
 
         if (token != null) {
-            statusText.text = "সংযুক্ত: ${brandName ?: "মার্চেন্ট স্টোর"} (সক্রিয়)"
-            statusText.setBackgroundResource(R.drawable.bg_badge_green)
-            statusText.setTextColor(0xFF047857.toInt())
-            disconnectButton.visibility = View.VISIBLE
+            statusText.visibility = View.GONE
+            connectedSection.visibility = View.VISIBLE
+            step2Card.visibility = View.GONE
+            connectedStoreText.text = "${brandName ?: "মার্চেন্ট স্টোর"} • সার্ভারের সাথে সংযুক্ত"
             startSyncService()
         } else {
+            statusText.visibility = View.VISIBLE
             statusText.text = "অসংযুক্ত — ৬-সংখ্যার কোড দিয়ে পেয়ার করুন"
             statusText.setBackgroundResource(R.drawable.bg_badge_amber)
             statusText.setTextColor(0xFFB45309.toInt())
-            disconnectButton.visibility = View.GONE
+            connectedSection.visibility = View.GONE
+            step2Card.visibility = View.VISIBLE
         }
     }
 
@@ -149,7 +189,7 @@ class MainActivity : AppCompatActivity() {
                         put("pairing_code", code)
                         put("device_name", "${Build.MANUFACTURER} ${Build.MODEL}")
                         put("sim_operator", "Dual SIM BD")
-                        put("app_version", "2.0.0")
+                        put("app_version", "2.1.0")
                     }
 
                     conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
@@ -207,6 +247,153 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIF_PERMISSION_CODE)
+            }
+        }
+    }
+
+    private fun getCurrentVersionCode(): Long {
+        return try {
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                pInfo.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                pInfo.versionCode.toLong()
+            }
+        } catch (_: Exception) {
+            1L
+        }
+    }
+
+    private fun getCurrentVersionName(): String {
+        return try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "2.1.0"
+        } catch (_: Exception) {
+            "2.1.0"
+        }
+    }
+
+    private fun checkForAppUpdate() {
+        val prefs = getSharedPreferences("nirvor_prefs", Context.MODE_PRIVATE)
+        val baseUrl = (prefs.getString("server_url", "https://nirvorpay.xyz") ?: "https://nirvorpay.xyz").trimEnd('/')
+
+        uiScope.launch {
+            try {
+                val jsonText = withContext(Dispatchers.IO) {
+                    val conn = URL("$baseUrl/api/v1/app/version").openConnection() as HttpURLConnection
+                    conn.requestMethod = "GET"
+                    conn.connectTimeout = 8000
+                    conn.readTimeout = 8000
+                    val code = conn.responseCode
+                    val body = if (code == 200) conn.inputStream.bufferedReader().use { it.readText() } else ""
+                    conn.disconnect()
+                    body
+                }
+
+                if (jsonText.isNotBlank()) {
+                    val json = JSONObject(jsonText)
+                    val latestCode = json.optLong("latest_version_code", 0L)
+                    val latestName = json.optString("latest_version_name", "")
+                    val apkUrl = json.optString("apk_url", "")
+                    val changelog = json.optString("changelog", "নতুন ফিচার ও উন্নতি পেতে সরাসরি আপডেট করুন।")
+
+                    if (latestCode > getCurrentVersionCode() && apkUrl.startsWith("https://")) {
+                        pendingUpdateApkUrl = apkUrl
+                        updateTitleText.text = "নতুন আপডেট পাওয়া গেছে (v$latestName)"
+                        updateNotesText.text = changelog
+                        updateCard.visibility = View.VISIBLE
+                    } else {
+                        updateCard.visibility = View.GONE
+                    }
+                }
+            } catch (_: Exception) {
+                // Silent check failure; app works normally offline
+            }
+        }
+    }
+
+    private fun startInAppUpdate() {
+        val apkUrl = pendingUpdateApkUrl ?: return
+        if (isDownloadingUpdate) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            awaitingInstallPermission = true
+            Toast.makeText(this, "আপডেট ইনস্টল করার অনুমতি (Allow from this source) চালু করুন", Toast.LENGTH_LONG).show()
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                )
+            } catch (_: Exception) {
+                awaitingInstallPermission = false
+            }
+            return
+        }
+
+        isDownloadingUpdate = true
+        updateButton.isEnabled = false
+        updateButton.text = "ডাউনলোড হচ্ছে..."
+
+        uiScope.launch {
+            try {
+                val apkFile = withContext(Dispatchers.IO) {
+                    val outFile = File(cacheDir, "nirvorpay-update.apk")
+                    if (outFile.exists()) outFile.delete()
+
+                    val conn = URL(apkUrl).openConnection() as HttpURLConnection
+                    conn.instanceFollowRedirects = true
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 30000
+
+                    val totalBytes = conn.contentLengthLong
+                    conn.inputStream.use { input ->
+                        FileOutputStream(outFile).use { output ->
+                            val buffer = ByteArray(8192)
+                            var downloaded = 0L
+                            var lastPercent = -1
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                output.write(buffer, 0, read)
+                                downloaded += read
+                                if (totalBytes > 0) {
+                                    val pct = ((downloaded * 100) / totalBytes).toInt()
+                                    if (pct != lastPercent && (pct % 5 == 0 || pct == 100)) {
+                                        lastPercent = pct
+                                        withContext(Dispatchers.Main) {
+                                            updateButton.text = "ডাউনলোড হচ্ছে... $pct%"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    conn.disconnect()
+                    outFile
+                }
+
+                if (apkFile.exists() && apkFile.length() > 100_000L) {
+                    val contentUri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "$packageName.fileprovider",
+                        apkFile
+                    )
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(contentUri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(installIntent)
+                } else {
+                    Toast.makeText(this@MainActivity, "আপডেট ফাইল ডাউনলোড ব্যর্থ হয়েছে", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "আপডেট ডাউনলোড এরর: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                isDownloadingUpdate = false
+                updateButton.isEnabled = true
+                updateButton.text = "এখনই আপডেট করুন"
             }
         }
     }

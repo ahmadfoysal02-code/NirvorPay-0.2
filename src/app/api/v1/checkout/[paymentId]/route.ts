@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPaymentRequest, updatePaymentMethodSelection } from '@/lib/db';
+import { getPaymentRequestAsync, updatePaymentMethodSelectionAsync } from '@/lib/db';
 import { PaymentMethodType } from '@/lib/types';
 
 export async function GET(
@@ -7,7 +7,7 @@ export async function GET(
   { params }: { params: { paymentId: string } }
 ) {
   try {
-    const payment = getPaymentRequest(params.paymentId);
+    const payment = await getPaymentRequestAsync(params.paymentId);
     if (!payment) {
       return NextResponse.json({ success: false, message: 'Payment request not found' }, { status: 404 });
     }
@@ -61,7 +61,7 @@ export async function PATCH(
       return NextResponse.json({ success: false, message: 'Missing method or target number' }, { status: 400 });
     }
 
-    updatePaymentMethodSelection(params.paymentId, payment_method as PaymentMethodType, target_number);
+    await updatePaymentMethodSelectionAsync(params.paymentId, payment_method as PaymentMethodType, target_number);
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

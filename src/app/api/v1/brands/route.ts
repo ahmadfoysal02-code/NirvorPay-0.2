@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getBrandsAsync, createBrand, updateBrand, deleteBrand, getBrandByIdAsync } from '@/lib/db';
+import { getBrandsAsync, createBrand, updateBrand, deleteBrandAsync, getBrandByIdAsync } from '@/lib/db';
 import { syncBrandToSupabase } from '@/lib/supabaseSync';
 import { getSessionFromRequest } from '@/lib/auth';
 
@@ -75,7 +75,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'ব্র্যান্ডের অনুমতি নেই।' }, { status: 403 });
     }
 
-    const ok = deleteBrand(id);
+    const ok = await deleteBrandAsync(id, session.merchantId);
     if (ok) {
       return NextResponse.json({ success: true, message: 'ব্র্যান্ড সফলভাবে মুছে ফেলা হয়েছে।' });
     } else {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyPaymentWithTrxId, getPaymentRequest } from '@/lib/db';
+import { verifyPaymentWithTrxIdAsync, getPaymentRequestAsync } from '@/lib/db';
 
 // Rate Limiter Store: payment_id -> { attempts: number, lastAttempt: number, blockedUntil?: number }
 const attemptsMap = new Map<string, { attempts: number; lastAttempt: number; blockedUntil?: number }>();
@@ -64,11 +64,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = verifyPaymentWithTrxId(payment_id, trx_id);
+    const result = await verifyPaymentWithTrxIdAsync(payment_id, trx_id);
 
     if (result.success) {
       clearAttempts(payment_id);
-      const payment = getPaymentRequest(payment_id);
+      const payment = await getPaymentRequestAsync(payment_id);
       return NextResponse.json({
         success: true,
         message: result.message,
