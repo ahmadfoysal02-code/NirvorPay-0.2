@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lastSyncText: TextView
     private lateinit var updateTitleText: TextView
     private lateinit var updateNotesText: TextView
+    private lateinit var updateCheckStatusText: TextView
     private lateinit var updateCard: LinearLayout
     private lateinit var connectedSection: LinearLayout
     private lateinit var step2Card: LinearLayout
@@ -47,10 +48,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var notifPermButton: Button
     private lateinit var disconnectButton: Button
     private lateinit var updateButton: Button
+    private lateinit var checkUpdateButton: Button
 
     private var pendingUpdateApkUrl: String? = null
     private var awaitingInstallPermission = false
     private var isDownloadingUpdate = false
+    private var lastUpdateCheckMs = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         lastSyncText = findViewById(R.id.tvLastSync)
         updateTitleText = findViewById(R.id.tvUpdateTitle)
         updateNotesText = findViewById(R.id.tvUpdateNotes)
+        updateCheckStatusText = findViewById(R.id.tvUpdateCheckStatus)
         updateCard = findViewById(R.id.layoutUpdateCard)
         connectedSection = findViewById(R.id.layoutConnectedSection)
         step2Card = findViewById(R.id.layoutStep2Card)
@@ -72,14 +76,19 @@ class MainActivity : AppCompatActivity() {
         notifPermButton = findViewById(R.id.btnNotifPermission)
         disconnectButton = findViewById(R.id.btnDisconnect)
         updateButton = findViewById(R.id.btnUpdateApp)
+        checkUpdateButton = findViewById(R.id.btnCheckUpdate)
 
         appVersionText.text = "ভার্সন v${getCurrentVersionName()}"
         loadSavedSettings()
         requestPostNotificationIfNeeded()
-        checkForAppUpdate()
+        checkForAppUpdate(manual = false)
 
         updateButton.setOnClickListener {
             startInAppUpdate()
+        }
+
+        checkUpdateButton.setOnClickListener {
+            checkForAppUpdate(manual = true)
         }
 
         notifPermButton.setOnClickListener {
@@ -129,6 +138,9 @@ class MainActivity : AppCompatActivity() {
                 awaitingInstallPermission = false
                 startInAppUpdate()
             }
+        }
+        if (System.currentTimeMillis() - lastUpdateCheckMs > 30_000L) {
+            checkForAppUpdate(manual = false)
         }
     }
 
@@ -189,7 +201,7 @@ class MainActivity : AppCompatActivity() {
                         put("pairing_code", code)
                         put("device_name", "${Build.MANUFACTURER} ${Build.MODEL}")
                         put("sim_operator", "Dual SIM BD")
-                        put("app_version", "2.1.0")
+                        put("app_version", "2.2.0")
                     }
 
                     conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
@@ -267,20 +279,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun getCurrentVersionName(): String {
         return try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "2.1.0"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "2.2.0"
         } catch (_: Exception) {
-            "2.1.0"
+            "2.2.0"
         }
     }
 
-    private fun checkForAppUpdate() {
+    private fun checkForAppUpdate(manual: Boolean = false) {
         val prefs = getSharedPreferences("nirvor_prefs", Context.MODE_PRIVATE)
         val baseUrl = (prefs.getString("server_url", "https://nirvorpay.xyz") ?: "https://nirvorpay.xyz").trimEnd('/')
+        lastUpdateCheckMs = System.currentTimeMillis()
+
+        if (manual) {
+            checkUpdateButton.isEnabled = false
+            checkUpdateButton.text = "চেক করা হচ্ছে..."
+        }
 
         uiScope.launch {
             try {
                 val jsonText = withContext(Dispatchers.IO) {
-                    val conn = URL("$baseUrl/api/v1/app/version").openConnection() as HttpURLConnection
+                    val conn = URL("$baseUrl/api/v1/app/version?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
                     conn.requestMethod = "GET"
                     conn.connectTimeout = 8000
                     conn.readTimeout = 8000
@@ -302,12 +320,29 @@ class MainActivity : AppCompatActivity() {
                         updateTitleText.text = "নতুন আপডেট পাওয়া গেছে (v$latestName)"
                         updateNotesText.text = changelog
                         updateCard.visibility = View.VISIBLE
+                        updateCheckStatusText.text = "নতুন ভার্সন v$latestName উপলব্ধ! উপরের নীল কার্ড থেকে এখনই আপডেট করুন।"
+                        if (manual) {
+                            Toast.makeText(this@MainActivity, "নতুন আপডেট v$latestName পাওয়া গেছে!", Toast.LENGTH_LONG).show()
+                        }
                     } else {
                         updateCard.visibility = View.GONE
+                        updateCheckStatusText.text = "আপনি সর্বশেষ ভার্সন (v${getCurrentVersionName()}) ব্যবহার করছেন।"
+                        if (manual) {
+                            Toast.makeText(this@MainActivity, "আপনি সর্বশেষ ভার্সন ব্যবহার করছেন!", Toast.LENGTH_SHORT).show()
+                        }
                     }
+                } else if (manual) {
+                    Toast.makeText(this@MainActivity, "আপডেট সার্ভার থেকে তথ্য পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
                 }
             } catch (_: Exception) {
-                // Silent check failure; app works normally offline
+                if (manual) {
+                    Toast.makeText(this@MainActivity, "ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন", Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                if (manual) {
+                    checkUpdateButton.isEnabled = true
+                    checkUpdateButton.text = "আপডেট চেক করুন"
+                }
             }
         }
     }
