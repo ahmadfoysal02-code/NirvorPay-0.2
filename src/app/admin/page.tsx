@@ -49,7 +49,8 @@ import {
   Copy,
   EyeOff,
   Zap,
-  Link2
+  Link2,
+  Send
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import TopSlideBanner from '@/components/TopSlideBanner';
@@ -70,7 +71,7 @@ import {
 
 export default function SuperAdminPage() {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'packages' | 'gateway' | 'devices' | 'branding' | 'security'
+    'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'broadcast_email' | 'packages' | 'gateway' | 'devices' | 'branding' | 'security'
   >('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>('');
@@ -93,6 +94,22 @@ export default function SuperAdminPage() {
   const [testingGateway, setTestingGateway] = useState(false);
   const [gatewayTestResult, setGatewayTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
+
+  // One-Click Bulk Merchant Email Broadcast State
+  const [broadcastAudience, setBroadcastAudience] = useState<'all' | 'active' | 'trial' | 'expired'>('all');
+  const [broadcastSubject, setBroadcastSubject] = useState('');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [broadcastCtaText, setBroadcastCtaText] = useState('');
+  const [broadcastCtaUrl, setBroadcastCtaUrl] = useState('https://nirvorpay.xyz/dashboard');
+  const [broadcastTestEmail, setBroadcastTestEmail] = useState('');
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [broadcastResult, setBroadcastResult] = useState<{ success: boolean; text: string } | null>(null);
+  const [broadcastMeta, setBroadcastMeta] = useState<{
+    resend_configured: boolean;
+    from_email: string;
+    counts: { all: number; active: number; trial: number; expired: number };
+    history: any[];
+  } | null>(null);
 
   // Change Super Admin PIN Modal State
   const [showPinModal, setShowPinModal] = useState(false);
@@ -154,9 +171,73 @@ export default function SuperAdminPage() {
       } catch {}
       fetchAdminData();
       fetchBrandingData();
+      fetchBroadcastData();
     };
     initAdmin();
   }, []);
+
+  const fetchBroadcastData = async () => {
+    try {
+      const res = await fetch('/api/v1/admin/broadcast-email');
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          setBroadcastMeta({
+            resend_configured: json.resend_configured,
+            from_email: json.from_email,
+            counts: json.counts,
+            history: json.history || [],
+          });
+        }
+      }
+    } catch {}
+  };
+
+  const handleSendBroadcast = async (isTest = false) => {
+    if (!broadcastSubject.trim() || !broadcastMessage.trim()) {
+      setBroadcastResult({ success: false, text: 'ইমেইলের বিষয় (Subject) ও বার্তা লিখুন।' });
+      return;
+    }
+    if (isTest && !broadcastTestEmail.trim()) {
+      setBroadcastResult({ success: false, text: 'টেস্ট পাঠানোর জন্য আপনার ইমেইল দিন।' });
+      return;
+    }
+
+    setSendingBroadcast(true);
+    setBroadcastResult(null);
+    try {
+      const res = await fetch('/api/v1/admin/broadcast-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: broadcastSubject.trim(),
+          message: broadcastMessage.trim(),
+          audience: broadcastAudience,
+          cta_text: broadcastCtaText.trim() || undefined,
+          cta_url: broadcastCtaUrl.trim() || undefined,
+          test_email: isTest ? broadcastTestEmail.trim() : undefined,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setBroadcastResult({ success: true, text: json.message });
+        setToastMsg({ type: 'success', text: json.message });
+        if (Array.isArray(json.history)) {
+          setBroadcastMeta((prev) =>
+            prev ? { ...prev, history: json.history } : prev
+          );
+        } else {
+          fetchBroadcastData();
+        }
+      } else {
+        setBroadcastResult({ success: false, text: json.message || 'ইমেইল পাঠানো যায়নি।' });
+      }
+    } catch {
+      setBroadcastResult({ success: false, text: 'সার্ভার এররের কারণে ইমেইল পাঠানো যায়নি।' });
+    } finally {
+      setSendingBroadcast(false);
+    }
+  };
 
   const handleAdminLogout = async () => {
     await fetch('/api/v1/admin/auth/logout', { method: 'POST' });
@@ -665,7 +746,7 @@ export default function SuperAdminPage() {
   });
 
   const sidebarItems: {
-    id: 'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'packages' | 'gateway' | 'devices' | 'branding' | 'security';
+    id: 'overview' | 'image_banner' | 'top_banner' | 'merchants' | 'broadcast_email' | 'packages' | 'gateway' | 'devices' | 'branding' | 'security';
     label: string;
     icon: any;
     badge?: string;
@@ -674,6 +755,7 @@ export default function SuperAdminPage() {
     { id: 'image_banner', label: 'ইমেজ স্লাইড ব্যানার', icon: ImageIcon, badge: `${imageSlides.filter(s => s.is_active !== false).length}` },
     { id: 'top_banner', label: 'টপ অ্যানাউন্সমেন্ট বার', icon: Megaphone, badge: `${slides.filter(s => s.is_active !== false).length}` },
     { id: 'merchants', label: 'মার্চেন্ট ও সাবস্ক্রিপশন', icon: Users, badge: `${data?.stats?.total_merchants ?? 0}` },
+    { id: 'broadcast_email', label: 'সবাইকে ইমেইল পাঠান', icon: Mail, badge: `${broadcastMeta?.counts?.all ?? data?.stats?.total_merchants ?? 0}` },
     { id: 'packages', label: 'প্যাকেজ ম্যানেজমেন্ট', icon: Package, badge: `${plansList.length}` },
     { id: 'gateway', label: 'নির্ভর পে API কানেক্ট', icon: Plug, badge: gatewayConfig.enabled ? 'চালু' : 'বন্ধ' },
     { id: 'devices', label: 'কানেক্টেড ডিভাইস', icon: Smartphone, badge: `${data?.stats?.online_devices ?? 0} অনলাইন` },
@@ -1056,6 +1138,23 @@ export default function SuperAdminPage() {
                 </h3>
                 <p className="text-xs text-slate-400">
                   সাইটের লোগো, ব্রাউজার ফেভিকন আইকন ও সাপোর্ট নাম্বার সেট করুন
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('broadcast_email')}
+                className="text-left bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/50 rounded-3xl p-6 space-y-3 transition-all group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-white text-base flex items-center justify-between">
+                  <span>সব মার্চেন্টকে ইমেইল পাঠান</span>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-1 transition-all" />
+                </h3>
+                <p className="text-xs text-slate-400">
+                  এক ক্লিকেই সব নিবন্ধিত মার্চেন্টকে নোটিশ, অফার বা আপডেট ইমেইল পাঠান
                 </p>
               </button>
             </div>
@@ -1594,7 +1693,7 @@ export default function SuperAdminPage() {
 
             {/* Merchants Table */}
             <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
-              <div className="p-6 border-b border-slate-800 flex items-center justify-between">
+              <div className="p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-white flex items-center gap-2">
                     <Users className="w-5 h-5 text-emerald-400" />
@@ -1602,6 +1701,14 @@ export default function SuperAdminPage() {
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">প্যাকেজ পরিবর্তন ও মেয়াদ বৃদ্ধির সম্পূর্ণ নিয়ন্ত্রণ</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('broadcast_email')}
+                  className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold flex items-center gap-2 self-start sm:self-auto shadow-lg shadow-sky-950/50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>সবাইকে ইমেইল পাঠান</span>
+                </button>
               </div>
 
               <div className="overflow-x-auto">
@@ -2426,6 +2533,299 @@ export default function SuperAdminPage() {
             </div>
           </div>
         )}
+
+        {/* ================= TAB: ONE-CLICK BULK EMAIL TO ALL MERCHANTS ================= */}
+        {activeTab === 'broadcast_email' && (() => {
+          const fallbackCounts = {
+            all: (data?.merchants || []).filter((m: any) => m.email).length,
+            active: (data?.merchants || []).filter((m: any) => m.subscription_status === 'active' && m.email).length,
+            trial: (data?.merchants || []).filter((m: any) => m.subscription_status === 'trial' && m.email).length,
+            expired: (data?.merchants || []).filter((m: any) => m.subscription_status === 'expired' && m.email).length,
+          };
+          const audienceCounts = broadcastMeta?.counts || fallbackCounts;
+          const selectedCount = audienceCounts[broadcastAudience] ?? 0;
+          const previewParagraphs = (broadcastMessage || 'এখানে আপনার ইমেইলের মূল বার্তা দেখাবে...\n\nআপনার ব্যবসার সুবিধার্থে {name} হিসেবে মার্চেন্টের নাম অটোমেটিক যুক্ত হবে।')
+            .replace(/\{name\}/gi, 'রহিম স্টোর')
+            .split(/\r?\n\r?\n/);
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Left Column: Composer */}
+              <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+                      <Mail className="w-5 h-5 text-sky-400" />
+                      <span>সব মার্চেন্টকে এক ক্লিকে ইমেইল পাঠান</span>
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      সব নিবন্ধিত মার্চেন্ট বা নির্দিষ্ট প্যাকেজ গ্রুপের সবার ইমেইলে একসাথে ঘোষণা, অফার বা আপডেট পাঠান।
+                    </p>
+                  </div>
+                  <span
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border shrink-0 ${
+                      broadcastMeta?.resend_configured !== false
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                    }`}
+                  >
+                    {broadcastMeta?.resend_configured !== false ? '● ইমেইল সার্ভার সক্রিয়' : '○ API Key অনুপস্থিত'}
+                  </span>
+                </div>
+
+                {/* Audience Selection */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-slate-300">কাদের কাছে পাঠাবেন?</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                    {(
+                      [
+                        { id: 'all', label: 'সব মার্চেন্ট', count: audienceCounts.all },
+                        { id: 'active', label: 'Active পেইড', count: audienceCounts.active },
+                        { id: 'trial', label: 'Free Trial', count: audienceCounts.trial },
+                        { id: 'expired', label: 'মেয়াদ শেষ', count: audienceCounts.expired },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setBroadcastAudience(opt.id)}
+                        className={`p-3 rounded-2xl border text-left transition-all ${
+                          broadcastAudience === opt.id
+                            ? 'bg-sky-600/20 border-sky-500 text-white shadow-sm'
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <div className="font-bold">{opt.label}</div>
+                        <div className="text-[11px] font-mono text-sky-400 mt-0.5">{opt.count} জন</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Quick 1-Click Templates */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-slate-300">কুইক টেমপ্লেট (১ ক্লিকে পূরণ করুন):</label>
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastSubject('নতুন আপডেট: আপনার নির্ভর পে অ্যাকাউন্ট এখন আরও দ্রুত ও সুরক্ষিত!');
+                        setBroadcastMessage(
+                          'আপনাকে জানাতে পেরে আনন্দিত যে আমাদের প্ল্যাটফর্মে নতুন ফিচার ও পারফরম্যান্স আপডেট যুক্ত করা হয়েছে।\n\nএখনই আপনার ড্যাশবোর্ড ভিজিট করে নতুন সুবিধাগুলো উপভোগ করুন এবং নির্বিঘ্নে পেমেন্ট গ্রহণ করুন।'
+                        );
+                        setBroadcastCtaText('ড্যাশবোর্ড দেখুন');
+                        setBroadcastCtaUrl('https://nirvorpay.xyz/dashboard');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold border border-slate-700"
+                    >
+                      ✨ নতুন আপডেট ঘোষণা
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastSubject('বিশেষ অফার: আপনার সাবস্ক্রিপশন প্যাকেজ আপগ্রেড করুন!');
+                        setBroadcastMessage(
+                          'প্রিয় {name}, আপনার ব্যবসার পেমেন্ট অটোমেশন চালু রাখতে এখনই আপনার সাবস্ক্রিপশন প্যাকেজ রিনিউ বা আপগ্রেড করুন।\n\nআমাদের বাৎসরিক প্ল্যানে পাচ্ছেন বিশেষ সাশ্রয় ও প্রাইয়োরিটি সাপোর্ট।'
+                        );
+                        setBroadcastCtaText('প্যাকেজ আপগ্রেড করুন');
+                        setBroadcastCtaUrl('https://nirvorpay.xyz/dashboard/billing');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold border border-slate-700"
+                    >
+                      🎁 প্যাকেজ / অফার নোটিশ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastSubject('জরুরি নোটিশ: অ্যাপ আপডেট ও SMS সিনক্রোনাইজেশন');
+                        setBroadcastMessage(
+                          'প্রিয় {name}, নিরবচ্ছিন্ন অটো-ভেরিফিকেশন সেবা পেতে অনুগ্রহ করে ড্যাশবোর্ড থেকে সর্বশেষ Nirvor Pay অ্যান্ড্রয়েড অ্যাপটি ব্যবহার করুন এবং ফোনটি অনলাইনে রাখুন।\n\nযেকোনো সহায়তার জন্য আমাদের সাপোর্ট টিমে যোগাযোগ করুন।'
+                        );
+                        setBroadcastCtaText('অ্যাপ ডাউনলোড করুন');
+                        setBroadcastCtaUrl('https://nirvorpay.xyz/download');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold border border-slate-700"
+                    >
+                      📱 অ্যাপ আপডেট নোটিশ
+                    </button>
+                  </div>
+                </div>
+
+                {/* Email Subject & Body */}
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <label className="block text-slate-300 font-bold mb-1.5">ইমেইলের বিষয় (Subject):</label>
+                    <input
+                      type="text"
+                      placeholder="যেমন: নির্ভর পে — জরুরি আপডেট বা বিশেষ অফার"
+                      value={broadcastSubject}
+                      onChange={(e) => setBroadcastSubject(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-slate-300 font-bold">ইমেইলের মূল বার্তা (Message):</label>
+                      <span className="text-[11px] text-slate-400">
+                        মার্চেন্টের নাম দেখাতে <code className="text-sky-300">{'{name}'}</code> লিখতে পারেন
+                      </span>
+                    </div>
+                    <textarea
+                      rows={6}
+                      placeholder="এখানে আপনার বিস্তারিত বার্তা লিখুন..."
+                      value={broadcastMessage}
+                      onChange={(e) => setBroadcastMessage(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 leading-relaxed focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">বাটন টেক্সট (ঐচ্ছিক CTA):</label>
+                      <input
+                        type="text"
+                        placeholder="যেমন: ড্যাশবোর্ডে যান"
+                        value={broadcastCtaText}
+                        onChange={(e) => setBroadcastCtaText(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">বাটন লিংক (URL):</label>
+                      <input
+                        type="text"
+                        placeholder="https://nirvorpay.xyz/dashboard"
+                        value={broadcastCtaUrl}
+                        onChange={(e) => setBroadcastCtaUrl(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {broadcastResult && (
+                  <div
+                    className={`p-4 rounded-2xl border flex items-start gap-2.5 text-xs font-bold ${
+                      broadcastResult.success
+                        ? 'bg-emerald-950/60 border-emerald-700/70 text-emerald-300'
+                        : 'bg-rose-950/60 border-rose-800/70 text-rose-300'
+                    }`}
+                  >
+                    {broadcastResult.success ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    )}
+                    <span>{broadcastResult.text}</span>
+                  </div>
+                )}
+
+                {/* One-Click Primary Send Button */}
+                <button
+                  type="button"
+                  onClick={() => handleSendBroadcast(false)}
+                  disabled={sendingBroadcast || selectedCount === 0}
+                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-emerald-600 hover:from-sky-500 hover:to-emerald-500 disabled:opacity-50 text-white font-extrabold text-sm shadow-xl shadow-sky-950/50 transition-all flex items-center justify-center gap-2.5"
+                >
+                  {sendingBroadcast ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  <span>
+                    {broadcastAudience === 'all'
+                      ? `এক ক্লিকে সব মার্চেন্টকে ইমেইল পাঠান (${selectedCount} জন)`
+                      : `এক ক্লিকে নির্বাচিত গ্রুপে ইমেইল পাঠান (${selectedCount} জন)`}
+                  </span>
+                </button>
+
+                {/* Optional Test Email Box */}
+                <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 text-xs">
+                  <input
+                    type="email"
+                    placeholder="আগে নিজের ইমেইলে টেস্ট করতে চাইলে ইমেইল লিখুন..."
+                    value={broadcastTestEmail}
+                    onChange={(e) => setBroadcastTestEmail(e.target.value)}
+                    className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-sky-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSendBroadcast(true)}
+                    disabled={sendingBroadcast || !broadcastTestEmail.trim()}
+                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-sky-300 font-bold border border-slate-700 shrink-0"
+                  >
+                    টেস্ট পাঠান
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Column: Live Email Preview & Sent History */}
+              <div className="lg:col-span-5 space-y-6">
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-sky-400" />
+                      <span>ইমেইল ইনবক্স প্রিভিউ</span>
+                    </h3>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      {broadcastMeta?.from_email || 'noreply@nirvorpay.xyz'}
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl overflow-hidden border border-slate-700 bg-white text-slate-800 shadow-lg">
+                    <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-5 py-4 text-center text-white">
+                      <div className="font-extrabold text-base">নির্ভর পে (Nirvor Pay)</div>
+                      <div className="text-[11px] text-emerald-100 mt-0.5">অফিসিয়াল মার্চেন্ট নোটিশ ও আপডেট</div>
+                    </div>
+                    <div className="p-5 space-y-3 text-xs">
+                      <div className="text-[11px] font-bold text-slate-400 border-b border-slate-100 pb-2">
+                        বিষয়: <span className="text-slate-900">{broadcastSubject || '(ইমেইলের বিষয় এখানে দেখাবে)'}</span>
+                      </div>
+                      <div className="font-bold text-slate-900 text-sm">আসসালামু আলাইকুম, রহিম স্টোর</div>
+                      <div className="space-y-2 text-slate-600 leading-relaxed">
+                        {previewParagraphs.map((para, i) => (
+                          <p key={i} className="whitespace-pre-line">{para}</p>
+                        ))}
+                      </div>
+                      {broadcastCtaText.trim() && broadcastCtaUrl.trim() && (
+                        <div className="pt-2 text-center">
+                          <span className="inline-block px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
+                            {broadcastCtaText}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Broadcast History */}
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-emerald-400" />
+                    <span>সাম্প্রতিক পাঠানো ইমেইল</span>
+                  </h3>
+                  {!broadcastMeta?.history || broadcastMeta.history.length === 0 ? (
+                    <p className="text-xs text-slate-500">এখনো কোনো ব্রডকাস্ট ইমেইল পাঠানো হয়নি।</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                      {broadcastMeta.history.map((item: any) => (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1"
+                        >
+                          <div className="font-bold text-white line-clamp-1">{item.subject}</div>
+                          <div className="flex items-center justify-between text-[11px] text-slate-400">
+                            <span>
+                              গ্রুপ: <strong className="text-sky-400 uppercase">{item.audience}</strong> • সফল: <strong className="text-emerald-400">{item.sent_count}</strong>/{item.total_targets}
+                            </span>
+                            <span>{new Date(item.sent_at).toLocaleString('bn-BD')}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ================= TAB: ADMIN PIN & SECURITY ================= */}
         {activeTab === 'security' && (
