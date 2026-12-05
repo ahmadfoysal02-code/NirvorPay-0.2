@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ShieldCheck,
@@ -19,6 +19,14 @@ export default function SuperAdminPinLoginPage() {
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/v1/admin/auth/me', { credentials: 'include' })
+      .then((r) => {
+        if (r.ok) window.location.replace('/admin');
+      })
+      .catch(() => {});
+  }, []);
 
   const submitPin = async (pinValue: string) => {
     const clean = pinValue.replace(/\D/g, '').trim();

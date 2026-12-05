@@ -945,7 +945,7 @@ export default function SuperAdminPage() {
               )}
               <button
                 type="button"
-                onClick={() => { fetchAdminData(); fetchBrandingData(); }}
+                onClick={() => { fetchAdminData(); fetchBrandingData(); fetchBroadcastData(); }}
                 className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center gap-1.5 text-xs font-semibold"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

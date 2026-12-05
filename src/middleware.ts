@@ -104,7 +104,9 @@ export async function middleware(req: NextRequest) {
     if (!isAdminValid) {
       return NextResponse.redirect(new URL('/admin/login', req.url));
     }
-    return NextResponse.next();
+    const res = NextResponse.next();
+    res.headers.set('Cache-Control', 'no-store, must-revalidate');
+    return res;
   }
 
   const isMerchantValid = await findValidTokenInRequest(
@@ -115,7 +117,9 @@ export async function middleware(req: NextRequest) {
   if (!isMerchantValid) {
     return NextResponse.redirect(new URL('/login', req.url));
   }
-  return NextResponse.next();
+  const res = NextResponse.next();
+  res.headers.set('Cache-Control', 'no-store, must-revalidate');
+  return res;
 }
 
 export const config = {
