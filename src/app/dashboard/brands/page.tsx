@@ -15,10 +15,8 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  ExternalLink,
   Trash2,
   CheckCircle2,
-  Sparkles,
   Layers,
   Upload,
   Headphones,
@@ -57,7 +55,6 @@ export default function BrandsPage() {
   const [newUpayNumber, setNewUpayNumber] = useState('');
   const [newUpayQr, setNewUpayQr] = useState('');
   const [isCreatingBrand, setIsCreatingBrand] = useState(false);
-  const [isPreviewingCheckout, setIsPreviewingCheckout] = useState(false);
 
   // Edit form states for selected brand
   const [name, setName] = useState('');
@@ -497,55 +494,6 @@ export default function BrandsPage() {
               <div className="pt-2 text-[11px] text-slate-400 leading-relaxed border-t border-slate-800">
                 এই ওয়েবসাইটের WooCommerce প্লাগইন অথবা কোডে এই নির্দিষ্ট <strong>App ID</strong> ও <strong>Secret Key</strong> ব্যবহার করুন।
               </div>
-            </div>
-
-            {/* Quick Test Checkout Link */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                <span>টেস্ট পেমেন্ট পেজ</span>
-              </h4>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                এই ব্র্যান্ডের চেকআউট স্ক্রিন কেমন দেখাবে তা এখনই পরীক্ষা করতে পারেন।
-              </p>
-              <button
-                type="button"
-                disabled={isPreviewingCheckout}
-                onClick={async () => {
-                  if (!selectedBrand) return;
-                  setIsPreviewingCheckout(true);
-                  try {
-                    const res = await fetch('/api/v1/checkout/create', {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        'x-app-id': selectedBrand.app_id,
-                        'x-secret-key': selectedBrand.secret_key,
-                      },
-                      body: JSON.stringify({
-                        order_id: 'TEST-' + Math.floor(1000 + Math.random() * 9000),
-                        amount: 100,
-                        customer_name: 'টেস্ট ক্রেতা',
-                        customer_phone: '01700000000',
-                      }),
-                    });
-                    const data = await res.json();
-                    if (data.success && data.payment_id) {
-                      window.open(`/pay/${data.payment_id}`, '_blank');
-                    } else {
-                      alert(data.message || 'টেস্ট চেকআউট লিংক তৈরি করা যায়নি।');
-                    }
-                  } catch {
-                    alert('সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।');
-                  } finally {
-                    setIsPreviewingCheckout(false);
-                  }
-                }}
-                className="w-full inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition-colors disabled:opacity-50"
-              >
-                <span>{isPreviewingCheckout ? 'তৈরি হচ্ছে...' : 'চেকআউট প্রিভিউ দেখুন'}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
 
