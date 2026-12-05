@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDevicesAsync, generateDevicePairingCodeAsync, getRawSmsLogsAsync } from '@/lib/db';
+import { getDevicesAsync, generateDevicePairingCodeAsync, getRawSmsLogsAsync, deleteDeviceAsync } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
@@ -11,7 +11,9 @@ export async function GET(req: NextRequest) {
   const brandId = req.nextUrl.searchParams.get('brand_id') || undefined;
   const includeSms = req.nextUrl.searchParams.get('include_sms') === 'true';
 
-  const devices = await getDevicesAsync(brandId, session.merchantId);
+  const allDevices = await getDevicesAsync(brandId, session.merchantId);
+  // Show only currently connected (online) devices; hide disconnected/offline ones
+  const devices = allDevices.filter((d) => d.status === 'online');
   const smsLogs = includeSms ? await getRawSmsLogsAsync(session.merchantId, brandId, 30) : [];
 
   return NextResponse.json({
@@ -36,6 +38,32 @@ export async function POST(req: NextRequest) {
       success: true,
       pairing_code: code,
       message: '৬-সংখ্যার পেয়ারিং কোড সফলভাবে তৈরি হয়েছে। এটি আপনার ফোনে প্রবেশ করান।',
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = getSessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ success: false, message: 'লগইন আবশ্যক।' }, { status: 401 });
+    }
+
+    const id = req.nextUrl.searchParams.get('id');
+    if (!id) {
+      return NextResponse.json({ success: false, message: 'Device ID required' }, { status: 400 });
+    }
+
+    const removed = await deleteDeviceAsync(id, session.merchantId);
+    if (!removed) {
+      return NextResponse.json({ success: false, message: 'ডিভাইস খুঁজে পাওয়া যায়নি বা অনুমতি নেই।' }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'ডিভাইস সফলভাবে ডিসকানেক্ট করা হয়েছে।',
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

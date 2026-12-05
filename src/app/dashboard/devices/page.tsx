@@ -16,7 +16,8 @@ import {
   Copy,
   Check,
   ShieldCheck,
-  Cpu
+  Cpu,
+  Trash2
 } from 'lucide-react';
 import { Device, RawSms } from '@/lib/types';
 import { authFetch } from '@/lib/clientAuth';
@@ -83,6 +84,25 @@ export default function DevicesPage() {
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
+  const handleDisconnectDevice = async (device: Device) => {
+    if (!window.confirm(`"${device.device_name}" ডিভাইসটি ডিসকানেক্ট করতে চান?`)) {
+      return;
+    }
+    try {
+      const res = await authFetch(`/api/v1/devices?id=${device.id}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (json.success) {
+        setDevices((prev) => prev.filter((d) => d.id !== device.id));
+      } else {
+        alert(json.message || 'ডিসকানেক্ট করা যায়নি।');
+      }
+    } catch {
+      alert('সার্ভার এরর।');
+    }
+  };
+
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
 
@@ -129,72 +149,102 @@ export default function DevicesPage() {
       </div>
 
       {/* Connected Phones Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {devices.map((device) => {
-          const isOnline = device.status === 'online';
-          return (
-            <div
-              key={device.id}
-              className={`bg-white rounded-3xl p-6 border shadow-sm relative overflow-hidden transition-all ${isOnline ? 'border-emerald-300 ring-1 ring-emerald-400/20' : 'border-slate-200'
-                }`}
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-700">
-                  <Smartphone className="w-6 h-6" />
+      {devices.length === 0 && !loading ? (
+        <div className="bg-white rounded-3xl p-10 border border-dashed border-slate-300 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+            <Smartphone className="w-7 h-7" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">কোনো ডিভাইস কানেক্টেড নেই</h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              এই মুহূর্তে কোনো অনলাইন মোবাইল ফোন যুক্ত নেই। আপনার ফোনে নির্ভর পে অ্যাপ খুলে &ldquo;নতুন ফোন যুক্ত করুন&rdquo; বাটনে ক্লিক করে পেয়ার করুন।
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleGeneratePairingCode}
+            disabled={isGenerating}
+            className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন ফোন যুক্ত করুন</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {devices.map((device) => {
+            const isOnline = device.status === 'online';
+            return (
+              <div
+                key={device.id}
+                className={`bg-white rounded-3xl p-6 border shadow-sm relative overflow-hidden transition-all ${isOnline ? 'border-emerald-300 ring-1 ring-emerald-400/20' : 'border-slate-200'
+                  }`}
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-700">
+                    <Smartphone className="w-6 h-6" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`}></span>
+                    <span className={`text-xs font-bold uppercase tracking-wider ${isOnline ? 'text-emerald-600' : 'text-slate-400'}`}>
+                      {isOnline ? 'অনলাইন' : 'অফলাইন'}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className={`w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`}></span>
-                  <span className={`text-xs font-bold uppercase tracking-wider ${isOnline ? 'text-emerald-600' : 'text-slate-400'}`}>
-                    {isOnline ? 'অনলাইন' : 'অফলাইন'}
+
+                <h3 className="font-bold text-base text-slate-900 mb-1">{device.device_name}</h3>
+                <p className="text-xs text-slate-500 mb-4">{device.sim_operator || 'সিম ডিটেক্টেড'}</p>
+
+                <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 border border-slate-100 text-xs">
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span className="flex items-center gap-1.5">
+                      {device.is_charging ? (
+                        <BatteryCharging className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Battery className="w-4 h-4 text-slate-500" />
+                      )}
+                      <span>ব্যাটারি:</span>
+                    </span>
+                    <span className="font-bold text-slate-900 num-text">{device.battery_level}% {device.is_charging && '(চার্জিং)'}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span className="flex items-center gap-1.5">
+                      <Wifi className="w-4 h-4 text-slate-500" />
+                      <span>নেটওয়ার্ক:</span>
+                    </span>
+                    <span className="font-semibold text-slate-800">{device.network_type || 'WIFI'}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-slate-500" />
+                      <span>সর্বশেষ পিং:</span>
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-700">
+                      {device.last_heartbeat ? new Date(device.last_heartbeat).toLocaleTimeString('bn-BD') : 'অপেক্ষমাণ'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    সকল ব্র্যান্ডে সক্রিয়
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDisconnectDevice(device)}
+                    className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-700 font-bold hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>ডিসকানেক্ট</span>
+                  </button>
                 </div>
               </div>
-
-              <h3 className="font-bold text-base text-slate-900 mb-1">{device.device_name}</h3>
-              <p className="text-xs text-slate-500 mb-4">{device.sim_operator || 'সিম ডিটেক্টেড'}</p>
-
-              <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 border border-slate-100 text-xs">
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="flex items-center gap-1.5">
-                    {device.is_charging ? (
-                      <BatteryCharging className="w-4 h-4 text-emerald-600" />
-                    ) : (
-                      <Battery className="w-4 h-4 text-slate-500" />
-                    )}
-                    <span>ব্যাটারি:</span>
-                  </span>
-                  <span className="font-bold text-slate-900 num-text">{device.battery_level}% {device.is_charging && '(চার্জিং)'}</span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="flex items-center gap-1.5">
-                    <Wifi className="w-4 h-4 text-slate-500" />
-                    <span>নেটওয়ার্ক:</span>
-                  </span>
-                  <span className="font-semibold text-slate-800">{device.network_type || 'WIFI'}</span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-slate-500" />
-                    <span>সর্বশেষ পিং:</span>
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-700">
-                    {device.last_heartbeat ? new Date(device.last_heartbeat).toLocaleTimeString('bn-BD') : 'অপেক্ষমাণ'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  সকল ব্র্যান্ডে সক্রিয়
-                </span>
-                <span className="text-emerald-600 font-bold">সিঙ্ক চালু</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Live Incoming SMS Influx Feed */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">

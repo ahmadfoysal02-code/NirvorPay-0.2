@@ -204,7 +204,14 @@ export async function getAllMerchantsForAdminAsync() {
 
     const merchantsList = mRes.data || [];
     const brandsList = bRes.data || [];
-    const devicesList = (dRes.data || []) as Device[];
+    const devicesList = ((dRes.data || []) as Device[])
+      .filter((d) => Boolean(d.device_token))
+      .map((d) => ({
+        ...d,
+        status: (d.last_heartbeat && (Date.now() - new Date(d.last_heartbeat).getTime()) < 240000
+          ? 'online'
+          : 'offline') as 'online' | 'offline',
+      }));
     const paymentsList = pRes.data || [];
     const subOverrides: Record<string, any> = (sRes.data?.value as Record<string, any>) || {};
 
@@ -845,6 +852,53 @@ export function getDevices(brandId?: string, merchantId?: string): (Device & { a
   }));
 }
 
+export async function deleteDevicesByIdsAsync(ids: string[]): Promise<void> {
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  if (uniqueIds.length === 0) return;
+
+  const store = loadStore();
+  const idSet = new Set(uniqueIds);
+  store.devices = store.devices.filter((d) => !idSet.has(d.id));
+  saveStore(store);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      await supabase
+        .from('raw_sms')
+        .update({ device_id: null })
+        .in('device_id', uniqueIds);
+      await supabase.from('devices').delete().in('id', uniqueIds);
+    } catch (err) {
+      console.warn('[deleteDevicesByIdsAsync error]:', err);
+    }
+  }
+}
+
+export async function deleteDeviceAsync(deviceId: string, merchantId: string): Promise<boolean> {
+  if (!deviceId || !merchantId) return false;
+  const mBrands = await getBrandsAsync(merchantId);
+  const brandIdSet = new Set(mBrands.map((b) => b.id));
+
+  let target: Device | undefined = loadStore().devices.find((d) => d.id === deviceId);
+  if (!target && isSupabaseConfigured && supabase) {
+    try {
+      const { data } = await supabase
+        .from('devices')
+        .select('*')
+        .eq('id', deviceId)
+        .limit(1);
+      if (data && data.length > 0) target = data[0] as Device;
+    } catch {}
+  }
+
+  if (!target || !brandIdSet.has(target.brand_id)) {
+    return false;
+  }
+
+  await deleteDevicesByIdsAsync([deviceId]);
+  return true;
+}
+
 export async function getDevicesAsync(brandId?: string, merchantId?: string): Promise<(Device & { all_brands_count?: number })[]> {
   if (isSupabaseConfigured && supabase) {
     try {
@@ -864,17 +918,47 @@ export async function getDevicesAsync(brandId?: string, merchantId?: string): Pr
           .order('created_at', { ascending: false });
 
         if (data && !error) {
-          const store = loadStore();
-          for (const row of data) {
-            const dev = row as Device;
-            const idx = store.devices.findIndex(d => d.id === dev.id);
-            if (idx >= 0) {
-              store.devices[idx] = dev;
-            } else {
-              store.devices.push(dev);
+          const rows = data as Device[];
+          // Deduplicate older rows sharing the same device_name, keeping the most recently active row
+          const seenNames = new Map<string, Device>();
+          const staleIds: string[] = [];
+          const sorted = [...rows].sort((a, b) => {
+            const ta = new Date(a.last_heartbeat || a.created_at || 0).getTime();
+            const tb = new Date(b.last_heartbeat || b.created_at || 0).getTime();
+            return tb - ta;
+          });
+
+          for (const dev of sorted) {
+            // Clean up old unpaired placeholders (> 30 mins old)
+            if (!dev.device_token) {
+              const ageMs = Date.now() - new Date(dev.created_at || 0).getTime();
+              if (ageMs > 30 * 60 * 1000) {
+                staleIds.push(dev.id);
+              }
+              continue;
+            }
+            const normName = (dev.device_name || '').trim().toLowerCase();
+            if (normName && seenNames.has(normName)) {
+              staleIds.push(dev.id);
+            } else if (normName) {
+              seenNames.set(normName, dev);
             }
           }
+
+          const staleSet = new Set(staleIds);
+          const cleanRows = rows.filter((d) => !staleSet.has(d.id));
+
+          const store = loadStore();
+          const brandSet = new Set(brandIds);
+          store.devices = [
+            ...cleanRows,
+            ...store.devices.filter((d) => !brandSet.has(d.brand_id) && !staleSet.has(d.id)),
+          ];
           saveStore(store);
+
+          if (staleIds.length > 0) {
+            await deleteDevicesByIdsAsync(staleIds);
+          }
         }
       }
     } catch {
@@ -1000,9 +1084,42 @@ export async function pairDeviceWithCodeAsync(pairingCode: string, deviceInfo: {
 
   const brand = device.brand_id ? await getBrandByIdAsync(device.brand_id) : null;
   let brandsCount = 1;
+  let merchantBrandIds: string[] = device.brand_id ? [device.brand_id] : [];
   if (brand?.merchant_id) {
     const mBrands = await getBrandsAsync(brand.merchant_id);
     brandsCount = Math.max(1, mBrands.length);
+    merchantBrandIds = mBrands.map((b) => b.id);
+  }
+
+  // Remove any previous disconnected/duplicate records for the same device name or expired pairing codes
+  const newNormName = (device.device_name || '').trim().toLowerCase();
+  const duplicateIds: string[] = store.devices
+    .filter(
+      (d) =>
+        d.id !== device!.id &&
+        merchantBrandIds.includes(d.brand_id) &&
+        (!d.device_token || (newNormName && (d.device_name || '').trim().toLowerCase() === newNormName))
+    )
+    .map((d) => d.id);
+
+  if (isSupabaseConfigured && supabase && merchantBrandIds.length > 0) {
+    try {
+      const { data: existingRows } = await supabase
+        .from('devices')
+        .select('id, device_name, device_token')
+        .in('brand_id', merchantBrandIds);
+      for (const row of existingRows || []) {
+        if (row.id === device.id) continue;
+        const rowName = String(row.device_name || '').trim().toLowerCase();
+        if (!row.device_token || (newNormName && rowName === newNormName)) {
+          duplicateIds.push(row.id);
+        }
+      }
+    } catch {}
+  }
+
+  if (duplicateIds.length > 0) {
+    await deleteDevicesByIdsAsync(duplicateIds);
   }
 
   return {
