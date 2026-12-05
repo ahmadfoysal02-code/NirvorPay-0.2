@@ -46,6 +46,16 @@ export default function BrandsPage() {
   const [newReturnUrl, setNewReturnUrl] = useState('');
   const [newCancelUrl, setNewCancelUrl] = useState('');
   const [copyNumbersFromCurrent, setCopyNumbersFromCurrent] = useState(true);
+  const [newBkashNumber, setNewBkashNumber] = useState('');
+  const [newBkashType, setNewBkashType] = useState<'personal' | 'merchant'>('personal');
+  const [newBkashQr, setNewBkashQr] = useState('');
+  const [newNagadNumber, setNewNagadNumber] = useState('');
+  const [newNagadType, setNewNagadType] = useState<'personal' | 'merchant'>('personal');
+  const [newNagadQr, setNewNagadQr] = useState('');
+  const [newRocketNumber, setNewRocketNumber] = useState('');
+  const [newRocketQr, setNewRocketQr] = useState('');
+  const [newUpayNumber, setNewUpayNumber] = useState('');
+  const [newUpayQr, setNewUpayQr] = useState('');
   const [isCreatingBrand, setIsCreatingBrand] = useState(false);
   const [isPreviewingCheckout, setIsPreviewingCheckout] = useState(false);
 
@@ -232,10 +242,25 @@ export default function BrandsPage() {
       if (copyNumbersFromCurrent && selectedBrand) {
         payload.bkash_number = selectedBrand.bkash_number;
         payload.bkash_type = selectedBrand.bkash_type;
+        payload.bkash_qr_url = selectedBrand.bkash_qr_url;
         payload.nagad_number = selectedBrand.nagad_number;
         payload.nagad_type = selectedBrand.nagad_type;
+        payload.nagad_qr_url = selectedBrand.nagad_qr_url;
         payload.rocket_number = selectedBrand.rocket_number;
+        payload.rocket_qr_url = selectedBrand.rocket_qr_url;
         payload.upay_number = selectedBrand.upay_number;
+        payload.upay_qr_url = selectedBrand.upay_qr_url;
+      } else {
+        payload.bkash_number = newBkashNumber;
+        payload.bkash_type = newBkashType;
+        payload.bkash_qr_url = newBkashQr;
+        payload.nagad_number = newNagadNumber;
+        payload.nagad_type = newNagadType;
+        payload.nagad_qr_url = newNagadQr;
+        payload.rocket_number = newRocketNumber;
+        payload.rocket_qr_url = newRocketQr;
+        payload.upay_number = newUpayNumber;
+        payload.upay_qr_url = newUpayQr;
       }
 
       const res = await authFetch('/api/v1/brands', {
@@ -251,6 +276,14 @@ export default function BrandsPage() {
         setNewWebhookUrl('');
         setNewReturnUrl('');
         setNewCancelUrl('');
+        setNewBkashNumber('');
+        setNewBkashQr('');
+        setNewNagadNumber('');
+        setNewNagadQr('');
+        setNewRocketNumber('');
+        setNewRocketQr('');
+        setNewUpayNumber('');
+        setNewUpayQr('');
         setSaveMsg(`নতুন ব্র্যান্ড "${data.brand.name}" সফলভাবে যুক্ত হয়েছে!`);
         loadBrands(data.brand.id);
       } else {
@@ -988,8 +1021,8 @@ export default function BrandsPage() {
 
       {/* CREATE NEW BRAND MODAL */}
       {showNewBrandModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 relative animate-scale-up">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 relative animate-scale-up my-auto max-h-[92vh] overflow-y-auto">
             
             <div className="text-center space-y-1">
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2">
@@ -1043,7 +1076,7 @@ export default function BrandsPage() {
               </div>
 
               <div className="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200 flex items-center justify-between text-xs text-emerald-950">
-                <span className="font-semibold">বর্তমান ব্র্যান্ডের বিকাশ ও নগদ নম্বর কপি করবেন?</span>
+                <span className="font-semibold">বর্তমান ব্র্যান্ডের বিকাশ, নগদ নম্বর ও QR কোড কপি করবেন?</span>
                 <input
                   type="checkbox"
                   checked={copyNumbersFromCurrent}
@@ -1051,6 +1084,150 @@ export default function BrandsPage() {
                   className="w-4 h-4 text-emerald-600 rounded"
                 />
               </div>
+
+              {!copyNumbersFromCurrent && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {/* New bKash + QR */}
+                  <div className="bg-pink-50/60 p-3 rounded-2xl border border-pink-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-pink-700">bKash নম্বর ও QR</span>
+                      <select
+                        value={newBkashType}
+                        onChange={(e: any) => setNewBkashType(e.target.value)}
+                        className="text-[11px] bg-white border border-pink-200 rounded px-1.5 py-0.5 font-semibold text-pink-900"
+                      >
+                        <option value="personal">পার্সোনাল</option>
+                        <option value="merchant">মার্চেন্ট</option>
+                      </select>
+                    </div>
+                    <input
+                      type="text"
+                      value={newBkashNumber}
+                      onChange={(e) => setNewBkashNumber(e.target.value)}
+                      placeholder="017XXXXXXXX"
+                      className="w-full bg-white border border-pink-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold shrink-0">
+                        QR আপলোড
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWalletQrUpload(e, setNewBkashQr, 'bKash')}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={newBkashQr}
+                        onChange={(e) => setNewBkashQr(e.target.value)}
+                        placeholder="অথবা QR লিংক..."
+                        className="w-full bg-white border border-pink-200 rounded-lg px-2 py-1.5 text-[11px] font-mono text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  {/* New Nagad + QR */}
+                  <div className="bg-orange-50/60 p-3 rounded-2xl border border-orange-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-xs text-orange-700">Nagad নম্বর ও QR</span>
+                      <select
+                        value={newNagadType}
+                        onChange={(e: any) => setNewNagadType(e.target.value)}
+                        className="text-[11px] bg-white border border-orange-200 rounded px-1.5 py-0.5 font-semibold text-orange-900"
+                      >
+                        <option value="personal">পার্সোনাল</option>
+                        <option value="merchant">মার্চেন্ট</option>
+                      </select>
+                    </div>
+                    <input
+                      type="text"
+                      value={newNagadNumber}
+                      onChange={(e) => setNewNagadNumber(e.target.value)}
+                      placeholder="018XXXXXXXX"
+                      className="w-full bg-white border border-orange-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold shrink-0">
+                        QR আপলোড
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWalletQrUpload(e, setNewNagadQr, 'Nagad')}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={newNagadQr}
+                        onChange={(e) => setNewNagadQr(e.target.value)}
+                        placeholder="অথবা QR লিংক..."
+                        className="w-full bg-white border border-orange-200 rounded-lg px-2 py-1.5 text-[11px] font-mono text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  {/* New Rocket + QR */}
+                  <div className="bg-purple-50/60 p-3 rounded-2xl border border-purple-200 space-y-2">
+                    <span className="font-bold text-xs text-purple-700 block">Rocket নম্বর ও QR</span>
+                    <input
+                      type="text"
+                      value={newRocketNumber}
+                      onChange={(e) => setNewRocketNumber(e.target.value)}
+                      placeholder="019XXXXXXXX"
+                      className="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-bold shrink-0">
+                        QR আপলোড
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWalletQrUpload(e, setNewRocketQr, 'Rocket')}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={newRocketQr}
+                        onChange={(e) => setNewRocketQr(e.target.value)}
+                        placeholder="অথবা QR লিংক..."
+                        className="w-full bg-white border border-purple-200 rounded-lg px-2 py-1.5 text-[11px] font-mono text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  {/* New Upay + QR */}
+                  <div className="bg-blue-50/60 p-3 rounded-2xl border border-blue-200 space-y-2">
+                    <span className="font-bold text-xs text-blue-800 block">Upay নম্বর ও QR</span>
+                    <input
+                      type="text"
+                      value={newUpayNumber}
+                      onChange={(e) => setNewUpayNumber(e.target.value)}
+                      placeholder="016XXXXXXXX"
+                      className="w-full bg-white border border-blue-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <label className="cursor-pointer px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold shrink-0">
+                        QR আপলোড
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleWalletQrUpload(e, setNewUpayQr, 'Upay')}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={newUpayQr}
+                        onChange={(e) => setNewUpayQr(e.target.value)}
+                        placeholder="অথবা QR লিংক..."
+                        className="w-full bg-white border border-blue-200 rounded-lg px-2 py-1.5 text-[11px] font-mono text-slate-800"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button

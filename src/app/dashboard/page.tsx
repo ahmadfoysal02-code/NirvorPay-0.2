@@ -70,6 +70,13 @@ export default function DashboardOverviewPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard/brands"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+          >
+            <Store className="w-4 h-4" />
+            <span>নম্বর ও QR সেট করুন</span>
+          </Link>
           <button
             onClick={fetchData}
             className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"

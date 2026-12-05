@@ -100,7 +100,7 @@ export default function DashboardLayout({
 
   const navItems = [
     { label: 'ড্যাশবোর্ড ওভারভিউ', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'মাল্টি-ব্র্যান্ড ও স্টোরস', href: '/dashboard/brands', icon: Store },
+    { label: 'ব্র্যান্ড, নম্বর ও QR কোড', href: '/dashboard/brands', icon: Store },
     { label: 'কানেক্টেড মোবাইল ফোন', href: '/dashboard/devices', icon: Smartphone, badge: onlineDevices > 0 ? `${onlineDevices} অনলাইন` : undefined },
     { label: 'লেনদেন ও ট্রানজেকশন', href: '/dashboard/transactions', icon: Receipt },
     { label: 'সাবস্ক্রিপশন ও বিলিং', href: '/dashboard/billing', icon: CreditCard },

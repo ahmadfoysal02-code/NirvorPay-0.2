@@ -88,7 +88,7 @@ export async function saveBrandCheckoutProfile(
 
   if (isSupabaseConfigured && supabase) {
     try {
-      await supabase.from('site_settings').upsert(
+      const { error } = await supabase.from('site_settings').upsert(
         {
           key: PROFILES_KEY,
           value: nextAll,
@@ -96,6 +96,9 @@ export async function saveBrandCheckoutProfile(
         },
         { onConflict: 'key' }
       );
+      if (error) {
+        console.error('[brandProfiles Supabase upsert error]:', error);
+      }
     } catch (err) {
       console.warn('[brandProfiles save error]:', err);
     }
