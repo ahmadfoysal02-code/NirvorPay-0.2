@@ -308,12 +308,26 @@ export default function CheckoutPage() {
   };
 
   const brandName = payment?.brand?.name || 'NirvorPay Merchant';
+  const brandLogoUrl = String(payment?.brand?.logo_url || '').trim();
   const brandInitials = brandName
     .split(/[\s.-]+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((s: string) => s[0]?.toUpperCase())
     .join('') || 'NP';
+
+  const hasMerchantSupport = Boolean(
+    payment?.brand?.support_phone?.trim() ||
+      payment?.brand?.support_whatsapp?.trim() ||
+      payment?.brand?.support_email?.trim()
+  );
+  const effectiveSupport = hasMerchantSupport
+    ? {
+        phone: payment?.brand?.support_phone?.trim() || '',
+        whatsapp: payment?.brand?.support_whatsapp?.trim() || '',
+        email: payment?.brand?.support_email?.trim() || '',
+      }
+    : supportInfo;
 
   const formattedAmount = Number(payment?.amount || 0).toFixed(2);
   const plainAmount = Number(payment?.amount || 0);
@@ -404,8 +418,16 @@ export default function CheckoutPage() {
 
           {/* Merchant Brand Header Row */}
           <div className="flex items-center gap-4 mb-5">
-            <div className="w-16 h-16 rounded-full border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 shadow-xs text-lg font-extrabold text-slate-700">
-              {brandInitials}
+            <div className="w-16 h-16 rounded-full border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 shadow-xs text-lg font-extrabold text-slate-700">
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                brandInitials
+              )}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -463,34 +485,34 @@ export default function CheckoutPage() {
               <div className="font-bold text-slate-900">
                 {lang === 'bn' ? 'সাপোর্ট ও সহায়তা' : 'Customer Support'}
               </div>
-              {supportInfo.phone && (
+              {effectiveSupport.phone && (
                 <div className="flex items-center gap-2">
-                  <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
-                  <a href={`tel:${supportInfo.phone}`} className="font-semibold hover:underline">
-                    {supportInfo.phone}
+                  <PhoneCall className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <a href={`tel:${effectiveSupport.phone}`} className="font-bold text-slate-900 hover:underline font-mono">
+                    {effectiveSupport.phone}
                   </a>
                 </div>
               )}
-              {supportInfo.whatsapp && (
+              {effectiveSupport.whatsapp && (
                 <div className="flex items-center gap-2">
-                  <MessageCircle className="w-3.5 h-3.5 text-green-600" />
+                  <MessageCircle className="w-3.5 h-3.5 text-green-600 shrink-0" />
                   <a
-                    href={`https://wa.me/${supportInfo.whatsapp.replace(/\D/g, '')}`}
+                    href={`https://wa.me/${effectiveSupport.whatsapp.replace(/\D/g, '')}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-green-700 hover:underline"
+                    className="font-semibold text-green-700 hover:underline font-mono"
                   >
-                    WhatsApp ({supportInfo.whatsapp})
+                    WhatsApp ({effectiveSupport.whatsapp})
                   </a>
                 </div>
               )}
-              {supportInfo.email && (
+              {effectiveSupport.email && (
                 <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-blue-600" />
-                  <span>{supportInfo.email}</span>
+                  <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>{effectiveSupport.email}</span>
                 </div>
               )}
-              {!supportInfo.phone && !supportInfo.whatsapp && !supportInfo.email && (
+              {!effectiveSupport.phone && !effectiveSupport.whatsapp && !effectiveSupport.email && (
                 <p className="text-slate-500">
                   {lang === 'bn'
                     ? 'পেমেন্ট সংক্রান্ত কোনো সমস্যা হলে অনুগ্রহ করে মার্চেন্টের সাথে যোগাযোগ করুন।'
@@ -663,8 +685,16 @@ export default function CheckoutPage() {
         {/* Two Side-by-Side Info Boxes: Merchant/Invoice ID & Amount */}
         <div className="flex flex-col sm:flex-row gap-3 mb-4">
           <div className="flex-1 border border-slate-200 rounded-xl p-3.5 flex items-center gap-3 bg-white min-w-0">
-            <div className="w-11 h-11 rounded-full border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 text-xs font-extrabold text-slate-600">
-              {brandInitials}
+            <div className="w-11 h-11 rounded-full border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0 text-xs font-extrabold text-slate-600">
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                brandInitials
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-bold text-slate-700 text-sm truncate">{brandName}</div>

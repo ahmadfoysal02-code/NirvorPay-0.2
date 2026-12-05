@@ -34,6 +34,10 @@ export interface Brand {
   nagad_type: AccountType;
   rocket_number?: string;
   upay_number?: string;
+  logo_url?: string;
+  support_phone?: string;
+  support_whatsapp?: string;
+  support_email?: string;
   is_active: boolean;
   created_at: string;
 }

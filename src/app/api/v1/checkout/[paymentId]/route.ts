@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPaymentRequestAsync, updatePaymentMethodSelectionAsync } from '@/lib/db';
+import { getBrandCheckoutProfile } from '@/lib/brandProfiles';
 import { PaymentMethodType } from '@/lib/types';
 
 export async function GET(
@@ -12,6 +13,10 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Payment request not found' }, { status: 404 });
     }
 
+    const profile = payment.brand_id
+      ? await getBrandCheckoutProfile(payment.brand_id)
+      : {};
+
     // Mask secret keys from brand before returning to checkout client
     const safeBrand = payment.brand ? {
       name: payment.brand.name,
@@ -21,6 +26,10 @@ export async function GET(
       nagad_type: payment.brand.nagad_type,
       rocket_number: payment.brand.rocket_number,
       upay_number: payment.brand.upay_number,
+      logo_url: profile.logo_url || '',
+      support_phone: profile.support_phone || '',
+      support_whatsapp: profile.support_whatsapp || '',
+      support_email: profile.support_email || '',
     } : null;
 
     return NextResponse.json({
