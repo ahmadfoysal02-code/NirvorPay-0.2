@@ -34,6 +34,7 @@ interface GatewayOption {
   upperName: string;
   ussd: string;
   number: string;
+  qrUrl?: string;
   accountType: 'personal' | 'merchant';
   primaryBg: string;
   primaryHover: string;
@@ -146,6 +147,7 @@ export default function CheckoutPage() {
         upperName: 'BKASH',
         ussd: '*247#',
         number: String(brand.bkash_number || '').trim(),
+        qrUrl: String(brand.bkash_qr_url || '').trim(),
         accountType: brand.bkash_type === 'merchant' ? 'merchant' : 'personal',
         primaryBg: '#CF2056',
         primaryHover: '#B81A4A',
@@ -158,6 +160,7 @@ export default function CheckoutPage() {
         upperName: 'NAGAD',
         ussd: '*167#',
         number: String(brand.nagad_number || '').trim(),
+        qrUrl: String(brand.nagad_qr_url || '').trim(),
         accountType: brand.nagad_type === 'merchant' ? 'merchant' : 'personal',
         primaryBg: '#E84E0F',
         primaryHover: '#CC430C',
@@ -170,6 +173,7 @@ export default function CheckoutPage() {
         upperName: 'ROCKET',
         ussd: '*322#',
         number: String(brand.rocket_number || '').trim(),
+        qrUrl: String(brand.rocket_qr_url || '').trim(),
         accountType: 'personal',
         primaryBg: '#7B2CBF',
         primaryHover: '#6622A3',
@@ -182,6 +186,7 @@ export default function CheckoutPage() {
         upperName: 'UPAY',
         ussd: '*268#',
         number: String(brand.upay_number || '').trim(),
+        qrUrl: String(brand.upay_qr_url || '').trim(),
         accountType: 'personal',
         primaryBg: '#0052A5',
         primaryHover: '#004085',
@@ -197,10 +202,14 @@ export default function CheckoutPage() {
     [availableMethods, selectedMethod]
   );
 
-  // Generate QR Code data URL whenever target number or showQr changes
+  // Use merchant's uploaded QR image if present, otherwise generate QR code from wallet number
   useEffect(() => {
     if (!showQr || !activeMethodObj?.number) {
       setQrDataUrl(null);
+      return;
+    }
+    if (activeMethodObj.qrUrl) {
+      setQrDataUrl(activeMethodObj.qrUrl);
       return;
     }
     QRCode.toDataURL(activeMethodObj.number, {
@@ -210,7 +219,7 @@ export default function CheckoutPage() {
     })
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(null));
-  }, [showQr, activeMethodObj?.number]);
+  }, [showQr, activeMethodObj?.number, activeMethodObj?.qrUrl]);
 
   const formatTimer = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -821,7 +830,7 @@ export default function CheckoutPage() {
 
                 {showQr && qrDataUrl && (
                   <div className="ml-4 p-3 rounded-xl bg-white text-slate-900 inline-flex flex-col items-center gap-1.5 shadow-lg">
-                    <img src={qrDataUrl} alt="Wallet QR Code" className="w-36 h-36 rounded-lg" />
+                    <img src={qrDataUrl} alt="Wallet QR Code" className="w-44 h-44 rounded-lg object-contain" />
                     <span className="font-mono text-xs font-bold text-slate-700">
                       {activeMethodObj.number}
                     </span>

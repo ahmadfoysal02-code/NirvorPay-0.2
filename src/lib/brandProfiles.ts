@@ -5,6 +5,10 @@ export interface BrandCheckoutProfile {
   support_phone?: string;
   support_whatsapp?: string;
   support_email?: string;
+  bkash_qr_url?: string;
+  nagad_qr_url?: string;
+  rocket_qr_url?: string;
+  upay_qr_url?: string;
 }
 
 const PROFILES_KEY = 'brand_checkout_profiles';
@@ -30,6 +34,10 @@ function normalizeProfile(input: any): BrandCheckoutProfile {
     support_phone: String(input?.support_phone || '').trim().slice(0, 60),
     support_whatsapp: String(input?.support_whatsapp || '').trim().slice(0, 60),
     support_email: String(input?.support_email || '').trim().slice(0, 120),
+    bkash_qr_url: sanitizeBrandLogoUrl(input?.bkash_qr_url),
+    nagad_qr_url: sanitizeBrandLogoUrl(input?.nagad_qr_url),
+    rocket_qr_url: sanitizeBrandLogoUrl(input?.rocket_qr_url),
+    upay_qr_url: sanitizeBrandLogoUrl(input?.upay_qr_url),
   };
 }
 

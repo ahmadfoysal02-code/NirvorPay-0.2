@@ -24,7 +24,8 @@ import {
   Headphones,
   PhoneCall,
   MessageCircle,
-  Mail
+  Mail,
+  QrCode
 } from 'lucide-react';
 import { Brand } from '@/lib/types';
 import { authFetch } from '@/lib/clientAuth';
@@ -63,6 +64,10 @@ export default function BrandsPage() {
   const [supportPhone, setSupportPhone] = useState('');
   const [supportWhatsapp, setSupportWhatsapp] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
+  const [bkashQrUrl, setBkashQrUrl] = useState('');
+  const [nagadQrUrl, setNagadQrUrl] = useState('');
+  const [rocketQrUrl, setRocketQrUrl] = useState('');
+  const [upayQrUrl, setUpayQrUrl] = useState('');
   const [isActive, setIsActive] = useState(true);
 
   const loadBrands = async (preferredId?: string) => {
@@ -100,6 +105,10 @@ export default function BrandsPage() {
     setSupportPhone(b.support_phone || '');
     setSupportWhatsapp(b.support_whatsapp || '');
     setSupportEmail(b.support_email || '');
+    setBkashQrUrl(b.bkash_qr_url || '');
+    setNagadQrUrl(b.nagad_qr_url || '');
+    setRocketQrUrl(b.rocket_qr_url || '');
+    setUpayQrUrl(b.upay_qr_url || '');
     setIsActive(b.is_active);
   };
 
@@ -136,6 +145,26 @@ export default function BrandsPage() {
     reader.readAsDataURL(file);
   };
 
+  const handleWalletQrUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (val: string) => void,
+    label: string
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setErrorMsg(`${label} QR কোডের সাইজ সর্বোচ্চ ১MB হতে পারবে।`);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setter(base64);
+      setSaveMsg(`${label} QR কোড সিলেক্ট হয়েছে — সংরক্ষণ করতে নিচের বাটনে চাপুন।`);
+    };
+    reader.readAsDataURL(file);
+  };
+
   // Save changes to current selected brand
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,6 +193,10 @@ export default function BrandsPage() {
           support_phone: supportPhone,
           support_whatsapp: supportWhatsapp,
           support_email: supportEmail,
+          bkash_qr_url: bkashQrUrl,
+          nagad_qr_url: nagadQrUrl,
+          rocket_qr_url: rocketQrUrl,
+          upay_qr_url: upayQrUrl,
           is_active: isActive,
         })
       });
@@ -608,6 +641,46 @@ export default function BrandsPage() {
                       placeholder="017XXXXXXXX"
                       className="w-full bg-white border border-pink-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 font-mono"
                     />
+                    <div className="pt-2 border-t border-pink-200/70 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-pink-800 flex items-center gap-1">
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>bKash QR কোড (ঐচ্ছিক):</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold">
+                            আপলোড
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleWalletQrUpload(e, setBkashQrUrl, 'bKash')}
+                              className="hidden"
+                            />
+                          </label>
+                          {bkashQrUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setBkashQrUrl('')}
+                              className="px-2 py-1 rounded-lg bg-white border border-pink-200 text-rose-600 text-[11px] font-bold"
+                            >
+                              মুছুন
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {bkashQrUrl && (
+                          <img src={bkashQrUrl} alt="bKash QR" className="w-10 h-10 rounded-lg border border-pink-200 bg-white object-contain shrink-0" />
+                        )}
+                        <input
+                          type="text"
+                          value={bkashQrUrl}
+                          onChange={(e) => setBkashQrUrl(e.target.value)}
+                          placeholder="অথবা QR ইমেজের URL দিন..."
+                          className="w-full bg-white border border-pink-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-800"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Nagad */}
@@ -630,6 +703,46 @@ export default function BrandsPage() {
                       placeholder="018XXXXXXXX"
                       className="w-full bg-white border border-orange-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 font-mono"
                     />
+                    <div className="pt-2 border-t border-orange-200/70 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-orange-800 flex items-center gap-1">
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Nagad QR কোড (ঐচ্ছিক):</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold">
+                            আপলোড
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleWalletQrUpload(e, setNagadQrUrl, 'Nagad')}
+                              className="hidden"
+                            />
+                          </label>
+                          {nagadQrUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setNagadQrUrl('')}
+                              className="px-2 py-1 rounded-lg bg-white border border-orange-200 text-rose-600 text-[11px] font-bold"
+                            >
+                              মুছুন
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {nagadQrUrl && (
+                          <img src={nagadQrUrl} alt="Nagad QR" className="w-10 h-10 rounded-lg border border-orange-200 bg-white object-contain shrink-0" />
+                        )}
+                        <input
+                          type="text"
+                          value={nagadQrUrl}
+                          onChange={(e) => setNagadQrUrl(e.target.value)}
+                          placeholder="অথবা QR ইমেজের URL দিন..."
+                          className="w-full bg-white border border-orange-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-800"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Rocket */}
@@ -642,6 +755,46 @@ export default function BrandsPage() {
                       placeholder="019XXXXXXXX"
                       className="w-full bg-white border border-purple-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 font-mono"
                     />
+                    <div className="pt-2 border-t border-purple-200/70 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-purple-800 flex items-center gap-1">
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Rocket QR কোড (ঐচ্ছিক):</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-bold">
+                            আপলোড
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleWalletQrUpload(e, setRocketQrUrl, 'Rocket')}
+                              className="hidden"
+                            />
+                          </label>
+                          {rocketQrUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setRocketQrUrl('')}
+                              className="px-2 py-1 rounded-lg bg-white border border-purple-200 text-rose-600 text-[11px] font-bold"
+                            >
+                              মুছুন
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {rocketQrUrl && (
+                          <img src={rocketQrUrl} alt="Rocket QR" className="w-10 h-10 rounded-lg border border-purple-200 bg-white object-contain shrink-0" />
+                        )}
+                        <input
+                          type="text"
+                          value={rocketQrUrl}
+                          onChange={(e) => setRocketQrUrl(e.target.value)}
+                          placeholder="অথবা QR ইমেজের URL দিন..."
+                          className="w-full bg-white border border-purple-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-800"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Upay */}
@@ -654,6 +807,46 @@ export default function BrandsPage() {
                       placeholder="016XXXXXXXX"
                       className="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 font-mono"
                     />
+                    <div className="pt-2 border-t border-blue-200/70 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-blue-900 flex items-center gap-1">
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Upay QR কোড (ঐচ্ছিক):</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold">
+                            আপলোড
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleWalletQrUpload(e, setUpayQrUrl, 'Upay')}
+                              className="hidden"
+                            />
+                          </label>
+                          {upayQrUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setUpayQrUrl('')}
+                              className="px-2 py-1 rounded-lg bg-white border border-blue-200 text-rose-600 text-[11px] font-bold"
+                            >
+                              মুছুন
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {upayQrUrl && (
+                          <img src={upayQrUrl} alt="Upay QR" className="w-10 h-10 rounded-lg border border-blue-200 bg-white object-contain shrink-0" />
+                        )}
+                        <input
+                          type="text"
+                          value={upayQrUrl}
+                          onChange={(e) => setUpayQrUrl(e.target.value)}
+                          placeholder="অথবা QR ইমেজের URL দিন..."
+                          className="w-full bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-800"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                 </div>

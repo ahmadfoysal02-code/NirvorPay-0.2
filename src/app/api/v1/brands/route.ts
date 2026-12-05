@@ -26,6 +26,10 @@ export async function GET(req: NextRequest) {
     support_phone: profiles[b.id]?.support_phone || '',
     support_whatsapp: profiles[b.id]?.support_whatsapp || '',
     support_email: profiles[b.id]?.support_email || '',
+    bkash_qr_url: profiles[b.id]?.bkash_qr_url || '',
+    nagad_qr_url: profiles[b.id]?.nagad_qr_url || '',
+    rocket_qr_url: profiles[b.id]?.rocket_qr_url || '',
+    upay_qr_url: profiles[b.id]?.upay_qr_url || '',
   }));
 
   return NextResponse.json({ success: true, brands: enrichedBrands });
@@ -43,7 +47,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'ব্র্যান্ড বা স্টোরের নাম আবশ্যক।' }, { status: 400 });
     }
 
-    const { logo_url, support_phone, support_whatsapp, support_email, ...brandPayload } = body;
+    const {
+      logo_url,
+      support_phone,
+      support_whatsapp,
+      support_email,
+      bkash_qr_url,
+      nagad_qr_url,
+      rocket_qr_url,
+      upay_qr_url,
+      ...brandPayload
+    } = body;
 
     const brand = createBrand({
       ...brandPayload,
@@ -56,6 +70,10 @@ export async function POST(req: NextRequest) {
     if (support_phone !== undefined) profilePatch.support_phone = support_phone;
     if (support_whatsapp !== undefined) profilePatch.support_whatsapp = support_whatsapp;
     if (support_email !== undefined) profilePatch.support_email = support_email;
+    if (bkash_qr_url !== undefined) profilePatch.bkash_qr_url = bkash_qr_url;
+    if (nagad_qr_url !== undefined) profilePatch.nagad_qr_url = nagad_qr_url;
+    if (rocket_qr_url !== undefined) profilePatch.rocket_qr_url = rocket_qr_url;
+    if (upay_qr_url !== undefined) profilePatch.upay_qr_url = upay_qr_url;
 
     const savedProfile =
       Object.keys(profilePatch).length > 0
@@ -80,7 +98,18 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { id, logo_url, support_phone, support_whatsapp, support_email, ...data } = body;
+    const {
+      id,
+      logo_url,
+      support_phone,
+      support_whatsapp,
+      support_email,
+      bkash_qr_url,
+      nagad_qr_url,
+      rocket_qr_url,
+      upay_qr_url,
+      ...data
+    } = body;
     if (!id) return NextResponse.json({ success: false, message: 'Brand ID required' }, { status: 400 });
 
     const existing = await getBrandByIdAsync(id);
@@ -96,6 +125,10 @@ export async function PUT(req: NextRequest) {
     if (support_phone !== undefined) profilePatch.support_phone = support_phone;
     if (support_whatsapp !== undefined) profilePatch.support_whatsapp = support_whatsapp;
     if (support_email !== undefined) profilePatch.support_email = support_email;
+    if (bkash_qr_url !== undefined) profilePatch.bkash_qr_url = bkash_qr_url;
+    if (nagad_qr_url !== undefined) profilePatch.nagad_qr_url = nagad_qr_url;
+    if (rocket_qr_url !== undefined) profilePatch.rocket_qr_url = rocket_qr_url;
+    if (upay_qr_url !== undefined) profilePatch.upay_qr_url = upay_qr_url;
 
     const savedProfile = await saveBrandCheckoutProfile(id, profilePatch);
 

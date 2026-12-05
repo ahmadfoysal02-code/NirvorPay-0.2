@@ -38,6 +38,10 @@ export interface Brand {
   support_phone?: string;
   support_whatsapp?: string;
   support_email?: string;
+  bkash_qr_url?: string;
+  nagad_qr_url?: string;
+  rocket_qr_url?: string;
+  upay_qr_url?: string;
   is_active: boolean;
   created_at: string;
 }

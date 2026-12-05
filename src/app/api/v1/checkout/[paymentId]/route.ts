@@ -30,6 +30,10 @@ export async function GET(
       support_phone: profile.support_phone || '',
       support_whatsapp: profile.support_whatsapp || '',
       support_email: profile.support_email || '',
+      bkash_qr_url: profile.bkash_qr_url || '',
+      nagad_qr_url: profile.nagad_qr_url || '',
+      rocket_qr_url: profile.rocket_qr_url || '',
+      upay_qr_url: profile.upay_qr_url || '',
     } : null;
 
     return NextResponse.json({
