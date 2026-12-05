@@ -54,6 +54,41 @@ async function decodeAndVerifyToken(token: string): Promise<any | null> {
   }
 }
 
+async function findValidTokenInRequest(
+  req: NextRequest,
+  cookieName: string,
+  validator: (data: any) => boolean
+): Promise<boolean> {
+  const candidates: string[] = [];
+
+  for (const c of req.cookies.getAll(cookieName)) {
+    if (c?.value) candidates.push(c.value);
+  }
+
+  const rawCookie = req.headers.get('cookie') || '';
+  if (rawCookie) {
+    const regex = new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`, 'g');
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(rawCookie)) !== null) {
+      if (match[1]) {
+        try {
+          candidates.push(decodeURIComponent(match[1]));
+        } catch {
+          candidates.push(match[1]);
+        }
+      }
+    }
+  }
+
+  for (const token of new Set(candidates)) {
+    const data = await decodeAndVerifyToken(token);
+    if (data && validator(data)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -61,17 +96,23 @@ export async function middleware(req: NextRequest) {
     if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) {
       return NextResponse.next();
     }
-    const adminToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
-    const data = adminToken ? await decodeAndVerifyToken(adminToken) : null;
-    if (!data || data.role !== 'super_admin' || !data.adminEmail) {
+    const isAdminValid = await findValidTokenInRequest(
+      req,
+      ADMIN_COOKIE_NAME,
+      (data) => data.role === 'super_admin' && Boolean(data.adminEmail)
+    );
+    if (!isAdminValid) {
       return NextResponse.redirect(new URL('/admin/login', req.url));
     }
     return NextResponse.next();
   }
 
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const session = token ? await decodeAndVerifyToken(token) : null;
-  if (!session || !session.merchantId) {
+  const isMerchantValid = await findValidTokenInRequest(
+    req,
+    SESSION_COOKIE_NAME,
+    (data) => Boolean(data.merchantId)
+  );
+  if (!isMerchantValid) {
     return NextResponse.redirect(new URL('/login', req.url));
   }
   return NextResponse.next();

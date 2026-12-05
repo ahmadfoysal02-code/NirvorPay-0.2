@@ -43,42 +43,59 @@ export default function DashboardLayout({
   };
 
   useEffect(() => {
+    let active = true;
     const token = typeof window !== 'undefined' ? localStorage.getItem('nirvor_token') : null;
     const authHeaders: Record<string, string> = {};
     if (token) authHeaders['Authorization'] = `Bearer ${token}`;
 
-    // Check merchant profile first — never render dashboard until confirmed
+    // Verify merchant session once on dashboard mount — never wipe token on transient network errors
     fetch('/api/v1/auth/me', {
       headers: authHeaders,
       credentials: 'include',
     })
-      .then(r => {
-        if (!r.ok || r.status === 401) {
+      .then(async (r) => {
+        if (!active) return null;
+        if (r.status === 401) {
           redirectToLogin();
+          return null;
+        }
+        if (!r.ok) {
+          // Transient error (5xx): avoid logging out an authenticated user
+          setAuthChecked(true);
           return null;
         }
         return r.json();
       })
-      .then(d => {
-        if (!d || !d.authenticated || !d.merchant) {
-          redirectToLogin();
-        } else {
+      .then((d) => {
+        if (!active || !d) return;
+        if (d.authenticated && d.merchant) {
           setMerchant(d.merchant);
           setAuthChecked(true);
+        } else if (d.authenticated === false) {
+          redirectToLogin();
         }
       })
       .catch(() => {
-        redirectToLogin();
+        // Keep session intact on temporary offline/abort during client navigation
       });
 
-    // Check device status
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('nirvor_token') : null;
+    const authHeaders: Record<string, string> = {};
+    if (token) authHeaders['Authorization'] = `Bearer ${token}`;
+
     fetch('/api/v1/devices', {
       headers: authHeaders,
       credentials: 'include',
     })
-      .then(r => r.json())
-      .then(d => {
-        if (d.success && d.devices) {
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && d.devices) {
           const count = d.devices.filter((x: any) => x.status === 'online').length;
           setOnlineDevices(count);
         }

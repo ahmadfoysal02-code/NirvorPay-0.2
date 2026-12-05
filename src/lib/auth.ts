@@ -169,19 +169,25 @@ export function getSessionFromRequest(req: NextRequest): { merchantId: string; e
       if (session) return session;
     }
 
-    // 2. Check NextRequest cookies
-    const cookieToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (cookieToken) {
-      const session = verifySessionToken(cookieToken);
-      if (session) return session;
+    // 2. Check all matching cookies (handles host-only + domain cookies safely)
+    for (const c of req.cookies.getAll(SESSION_COOKIE_NAME)) {
+      if (c?.value) {
+        const session = verifySessionToken(c.value);
+        if (session) return session;
+      }
     }
 
-    // 3. Fallback to raw Cookie header
+    // 3. Fallback to all matches in raw Cookie header
     const rawCookie = req.headers.get('cookie') || '';
-    const match = rawCookie.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=([^;]+)`));
-    if (match && match[1]) {
-      const session = verifySessionToken(decodeURIComponent(match[1]));
-      if (session) return session;
+    const regex = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=([^;]+)`, 'g');
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(rawCookie)) !== null) {
+      if (match[1]) {
+        try {
+          const session = verifySessionToken(decodeURIComponent(match[1]));
+          if (session) return session;
+        } catch {}
+      }
     }
 
     return null;
@@ -261,16 +267,23 @@ export function verifyAdminSessionToken(token: string): { adminEmail: string; ro
 
 export function getAdminSessionFromRequest(req: NextRequest): { adminEmail: string; role: string; exp: number } | null {
   try {
-    const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
-    if (cookieToken) {
-      const parsed = verifyAdminSessionToken(cookieToken);
-      if (parsed) return parsed;
+    for (const c of req.cookies.getAll(ADMIN_COOKIE_NAME)) {
+      if (c?.value) {
+        const parsed = verifyAdminSessionToken(c.value);
+        if (parsed) return parsed;
+      }
     }
 
     const rawCookie = req.headers.get('cookie') || '';
-    const match = rawCookie.match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE_NAME}=([^;]+)`));
-    if (match && match[1]) {
-      return verifyAdminSessionToken(decodeURIComponent(match[1]));
+    const regex = new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE_NAME}=([^;]+)`, 'g');
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(rawCookie)) !== null) {
+      if (match[1]) {
+        try {
+          const parsed = verifyAdminSessionToken(decodeURIComponent(match[1]));
+          if (parsed) return parsed;
+        } catch {}
+      }
     }
     return null;
   } catch {

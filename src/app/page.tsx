@@ -32,9 +32,23 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>(defaultPricingPlans);
   const [supportInfo, setSupportInfo] = useState({ phone: '', whatsapp: '', email: '', hours: '' });
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('nirvor_token') : null;
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    fetch('/api/v1/auth/me', { headers, credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && d?.authenticated && d?.merchant) {
+          setIsLoggedIn(true);
+        }
+      })
+      .catch(() => {});
+
     const loadSiteData = async () => {
       try {
         const res = await fetch('/api/v1/settings', { cache: 'no-store' });
@@ -90,10 +104,10 @@ export default function LandingPage() {
           {/* Desktop Auth CTAs & Mobile Hamburger */}
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
-              href="/login"
+              href={isLoggedIn ? '/dashboard' : '/login'}
               className="hidden sm:inline-flex text-slate-700 hover:text-emerald-600 font-semibold text-sm px-3 py-2 transition-colors"
             >
-              লগইন
+              {isLoggedIn ? 'ড্যাশবোর্ড' : 'লগইন'}
             </Link>
             <Link
               href="/signup"
@@ -159,11 +173,11 @@ export default function LandingPage() {
 
             <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
               <Link
-                href="/login"
+                href={isLoggedIn ? '/dashboard' : '/login'}
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center py-2.5 rounded-xl border border-slate-300 text-slate-800 font-bold text-sm hover:bg-slate-50"
               >
-                লগইন করুন
+                {isLoggedIn ? 'ড্যাশবোর্ড' : 'লগইন করুন'}
               </Link>
               <Link
                 href="/signup"
