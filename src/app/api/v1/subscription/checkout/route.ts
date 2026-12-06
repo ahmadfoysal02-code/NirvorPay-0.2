@@ -6,6 +6,7 @@ import {
   getMerchantByIdAsync,
   getBrandByAppIdAsync,
   createPaymentRequestAsync,
+  adminUpdateMerchantPlanAsync,
 } from '@/lib/db';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -25,6 +26,35 @@ export async function POST(req: NextRequest) {
       getMerchantByIdAsync(session.merchantId),
     ]);
 
+    const plan = (settings.pricing_plans || []).find(
+      (p) => p.id.toLowerCase() === planId && p.is_active !== false
+    );
+    if (!plan) {
+      return NextResponse.json({ success: false, message: 'সঠিক প্যাকেজ খুঁজে পাওয়া যায়নি।' }, { status: 404 });
+    }
+
+    const amount = billingCycle === 'yearly' ? Number(plan.yearly_price) : Number(plan.monthly_price);
+
+    // ৳0 Free Plan: activate directly without requiring payment checkout
+    if (amount === 0) {
+      await adminUpdateMerchantPlanAsync(session.merchantId, {
+        subscription_plan: plan.id,
+        subscription_status: 'active',
+        billing_cycle: billingCycle,
+      });
+
+      return NextResponse.json({
+        success: true,
+        free_activated: true,
+        plan_id: plan.id,
+        message: `অভিনন্দন! আপনার ${plan.name} (ফ্রি) প্ল্যান সফলভাবে চালু হয়েছে।`,
+      });
+    }
+
+    if (amount < 0 || Number.isNaN(amount)) {
+      return NextResponse.json({ success: false, message: 'প্যাকেজের মূল্য সঠিক নয়।' }, { status: 400 });
+    }
+
     const gateway = settings.platform_payment_api;
     if (!gateway?.enabled || !gateway.app_id?.trim() || !gateway.secret_key?.trim()) {
       return NextResponse.json(
@@ -34,18 +64,6 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 }
       );
-    }
-
-    const plan = (settings.pricing_plans || []).find(
-      (p) => p.id.toLowerCase() === planId && p.is_active !== false
-    );
-    if (!plan) {
-      return NextResponse.json({ success: false, message: 'সঠিক প্যাকেজ খুঁজে পাওয়া যায়নি।' }, { status: 404 });
-    }
-
-    const amount = billingCycle === 'yearly' ? Number(plan.yearly_price) : Number(plan.monthly_price);
-    if (!amount || amount <= 0) {
-      return NextResponse.json({ success: false, message: 'প্যাকেজের মূল্য সঠিক নয়।' }, { status: 400 });
     }
 
     const orderId = 'SUB-' + crypto.randomBytes(5).toString('hex').toUpperCase();

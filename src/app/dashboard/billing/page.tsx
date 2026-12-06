@@ -97,7 +97,8 @@ export default function BillingPage() {
 
   const handleAutomatedCheckout = async (plan: PricingPlan) => {
     setAlertMsg(null);
-    if (!gatewayEnabled) {
+    const planPrice = billingCycle === 'yearly' ? Number(plan.yearly_price) : Number(plan.monthly_price);
+    if (planPrice > 0 && !gatewayEnabled) {
       setAlertMsg({
         type: 'error',
         text: 'অনলাইন অটো পেমেন্ট গেটওয়ে এখনো সেটআপ করা হয়নি। নিচের সাপোর্ট নম্বরে যোগাযোগ করুন।',
@@ -116,7 +117,13 @@ export default function BillingPage() {
         }),
       });
       const data = await res.json();
-      if (res.ok && data.success && data.checkout_url) {
+      if (res.ok && data.success && data.free_activated) {
+        setAlertMsg({
+          type: 'success',
+          text: data.message || 'ফ্রি প্ল্যান সফলভাবে চালু হয়েছে!',
+        });
+        await fetchSubscription();
+      } else if (res.ok && data.success && data.checkout_url) {
         window.location.href = data.checkout_url;
       } else {
         setAlertMsg({
@@ -132,6 +139,14 @@ export default function BillingPage() {
   };
 
   const getPlanPrice = (plan: PricingPlan) => {
+    if (plan.monthly_price === 0 && plan.yearly_price === 0) {
+      return {
+        amount: 0,
+        period: '/ফ্রি',
+        subtext: 'কোনো মাসিক চার্জ নেই (লিমিটেড প্ল্যান)',
+        savings: null,
+      };
+    }
     if (billingCycle === 'yearly') {
       return {
         amount: plan.yearly_price,
@@ -279,7 +294,7 @@ export default function BillingPage() {
       </div>
 
       {/* Dynamic Pricing Cards Grid */}
-      <div className="grid md:grid-cols-3 gap-6 pt-2">
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${plans.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3'} gap-6 pt-2`}>
         {plans.map((plan) => {
           const price = getPlanPrice(plan);
           const isCurrent = currentPlanId === plan.id && !isTrial;
@@ -358,7 +373,15 @@ export default function BillingPage() {
                     </>
                   ) : (
                     <>
-                      <span>{isCurrent ? 'রিনিউ করুন (অটো পেমেন্ট)' : 'প্ল্যান কিনুন (অটো পেমেন্ট)'}</span>
+                      <span>
+                        {price.amount === 0
+                          ? isCurrent
+                            ? 'বর্তমান ফ্রি প্ল্যান'
+                            : 'ফ্রি প্ল্যান চালু করুন'
+                          : isCurrent
+                          ? 'রিনিউ করুন (অটো পেমেন্ট)'
+                          : 'প্ল্যান কিনুন (অটো পেমেন্ট)'}
+                      </span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

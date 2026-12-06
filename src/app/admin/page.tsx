@@ -2329,7 +2329,17 @@ export default function SuperAdminPage() {
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
                       />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div>
+                      <label className="block text-slate-400 font-semibold mb-1">মাসিক অর্ডার লিমিট (0 = আনলিমিটেড):</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={plan.monthly_tx_limit ?? 0}
+                        onChange={(e) => handleUpdatePlan(idx, { monthly_tx_limit: Math.max(0, Number(e.target.value) || 0) })}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-amber-300 font-bold"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-slate-400 font-semibold mb-1">বাটন টেক্সট (CTA):</label>
                       <input
                         type="text"

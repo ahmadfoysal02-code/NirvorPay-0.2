@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBrandsAsync, createBrand, updateBrand, deleteBrandAsync, getBrandByIdAsync } from '@/lib/db';
 import { syncBrandToSupabase } from '@/lib/supabaseSync';
 import { getSessionFromRequest } from '@/lib/auth';
+import { checkStoreLimitForMerchant } from '@/lib/subscriptionLimits';
 import {
   getAllBrandCheckoutProfiles,
   saveBrandCheckoutProfile,
@@ -45,6 +46,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     if (!body.name || !body.name.trim()) {
       return NextResponse.json({ success: false, message: 'ব্র্যান্ড বা স্টোরের নাম আবশ্যক।' }, { status: 400 });
+    }
+
+    const limitCheck = await checkStoreLimitForMerchant(session.merchantId);
+    if (!limitCheck.allowed) {
+      return NextResponse.json({ success: false, message: limitCheck.message }, { status: 403 });
     }
 
     const {

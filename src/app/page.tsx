@@ -339,7 +339,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className={`grid grid-cols-1 md:grid-cols-2 ${pricingPlans.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3'} gap-6 sm:gap-8`}>
             {/* Step 1 */}
             <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 relative group hover:border-emerald-400 transition-colors">
               <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-emerald-500/20">
@@ -496,7 +496,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className={`grid grid-cols-1 md:grid-cols-2 ${pricingPlans.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3'} gap-6 sm:gap-8`}>
             {pricingPlans.map((plan) => {
               const displayPrice = pricingCycle === 'yearly' ? plan.yearly_price : plan.monthly_price;
               const monthlyEquiv = Math.round((plan.yearly_price || 0) / 12);
@@ -523,14 +523,20 @@ export default function LandingPage() {
                     <h3 className="text-2xl font-black text-slate-900 mt-1 mb-4">{plan.name}</h3>
                     <div className="flex items-baseline gap-1 mb-2">
                       <span className="text-4xl font-black text-slate-900">
-                        ৳{Number(displayPrice || 0).toLocaleString('bn-BD')}
+                        {Number(displayPrice || 0) === 0
+                          ? 'ফ্রি'
+                          : `৳${Number(displayPrice || 0).toLocaleString('bn-BD')}`}
                       </span>
-                      <span className="text-slate-500 font-semibold text-sm">
-                        {pricingCycle === 'yearly' ? '/বছর' : '/মাস'}
-                      </span>
+                      {Number(displayPrice || 0) > 0 && (
+                        <span className="text-slate-500 font-semibold text-sm">
+                          {pricingCycle === 'yearly' ? '/বছর' : '/মাস'}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 mb-6">
-                      {pricingCycle === 'yearly'
+                      {Number(displayPrice || 0) === 0
+                        ? 'লিমিটেড ফ্রি প্যাকেজ (কোনো ফি নেই)'
+                        : pricingCycle === 'yearly'
                         ? `প্রতি মাসে মাত্র ৳${monthlyEquiv.toLocaleString('bn-BD')} (সাশ্রয়ী)`
                         : 'প্রতি মাসে স্বয়ংক্রিয় রিনিউয়াল'}
                     </p>

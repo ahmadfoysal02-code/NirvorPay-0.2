@@ -74,6 +74,7 @@ function sanitizePlans(input: any): PricingPlan[] | undefined {
         yearly_price: Math.max(0, Number(item.yearly_price) || 0),
         store_limit: Math.max(1, Number(item.store_limit) || 1),
         device_limit: Math.max(1, Number(item.device_limit) || 1),
+        monthly_tx_limit: Math.max(0, Number(item.monthly_tx_limit) || 0),
         popular: Boolean(item.popular),
         cta_text: String(item.cta_text || 'প্ল্যান বেছে নিন').trim().slice(0, 60),
         features,

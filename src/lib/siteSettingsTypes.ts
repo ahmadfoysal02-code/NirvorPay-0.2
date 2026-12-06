@@ -26,6 +26,7 @@ export interface PricingPlan {
   yearly_price: number;
   store_limit: number;
   device_limit: number;
+  monthly_tx_limit?: number; // 0 or undefined = unlimited
   popular: boolean;
   cta_text: string;
   features: string[];
@@ -107,6 +108,26 @@ export const defaultImageBannerSlides: ImageBannerSlide[] = [
 ];
 
 export const defaultPricingPlans: PricingPlan[] = [
+  {
+    id: 'free',
+    name: 'Free',
+    tagline: 'শুরু করার জন্য ফ্রি প্ল্যান',
+    monthly_price: 0,
+    yearly_price: 0,
+    store_limit: 1,
+    device_limit: 1,
+    monthly_tx_limit: 50,
+    popular: false,
+    cta_text: 'ফ্রি প্ল্যান বেছে নিন',
+    features: [
+      'সর্বোচ্চ ১টি ওয়েবসাইট বা স্টোর',
+      'সর্বোচ্চ ১টি অ্যান্ড্রয়েড ফোন কানেক্ট',
+      'মাসে সর্বোচ্চ ৫০টি অর্ডার লিমিট',
+      'বিকাশ ও নগদ অটো ভেরিফিকেশন',
+      'কমিউনিটি সাপোর্ট',
+    ],
+    is_active: true,
+  },
   {
     id: 'starter',
     name: 'Starter',

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDevicesAsync, generateDevicePairingCodeAsync, getRawSmsLogsAsync, deleteDeviceAsync } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
+import { checkDeviceLimitForMerchant } from '@/lib/subscriptionLimits';
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
@@ -32,6 +33,11 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { brand_id } = body;
+
+    const limitCheck = await checkDeviceLimitForMerchant(session.merchantId);
+    if (!limitCheck.allowed) {
+      return NextResponse.json({ success: false, message: limitCheck.message }, { status: 403 });
+    }
 
     const code = await generateDevicePairingCodeAsync(brand_id, session.merchantId);
     return NextResponse.json({

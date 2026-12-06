@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBrandByAppIdAsync, createPaymentRequestAsync } from '@/lib/db';
+import { checkMonthlyTxLimitForMerchant } from '@/lib/subscriptionLimits';
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,6 +20,16 @@ export async function POST(req: NextRequest) {
         { success: false, message: 'Invalid API credentials or inactive brand.' },
         { status: 403 }
       );
+    }
+
+    if (brand.merchant_id) {
+      const txCheck = await checkMonthlyTxLimitForMerchant(brand.merchant_id);
+      if (!txCheck.allowed) {
+        return NextResponse.json(
+          { success: false, message: txCheck.message || 'Monthly transaction limit reached.' },
+          { status: 403 }
+        );
+      }
     }
 
     const body = await req.json();
