@@ -12,7 +12,10 @@ import {
   Phone,
   Eye, 
   EyeOff,
-  AlertCircle
+  AlertCircle,
+  CheckCircle2,
+  KeyRound,
+  ArrowLeft
 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -22,6 +25,16 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Forgot Password State
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetOtpToken, setResetOtpToken] = useState('');
+  const [resetOtpCode, setResetOtpCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [sendingResetOtp, setSendingResetOtp] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
 
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('nirvor_token') : null;
@@ -40,9 +53,68 @@ export default function LoginPage() {
 
   const isPhoneFormat = /^[0-9+\-\s()]+$/.test(identifier.trim()) && identifier.trim().length >= 3;
 
+  const handleSendResetOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+    setSendingResetOtp(true);
+    try {
+      const res = await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'রিসেট কোড পাঠানো যায়নি।');
+      }
+      setResetOtpToken(data.otp_token);
+      setSuccessMsg(data.message);
+    } catch (err: any) {
+      setError(err.message || 'কোড পাঠাতে সমস্যা হয়েছে।');
+    } finally {
+      setSendingResetOtp(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+    setResettingPassword(true);
+    try {
+      const res = await fetch('/api/v1/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: resetEmail.trim(),
+          otp_code: resetOtpCode.trim(),
+          otp_token: resetOtpToken,
+          new_password: newPassword.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'পাসওয়ার্ড রিসেট করা যায়নি।');
+      }
+      setIdentifier(resetEmail.trim());
+      setPassword('');
+      setForgotMode(false);
+      setResetOtpToken('');
+      setResetOtpCode('');
+      setNewPassword('');
+      setSuccessMsg(data.message || 'পাসওয়ার্ড রিসেট সফল হয়েছে! এখন লগইন করুন।');
+    } catch (err: any) {
+      setError(err.message || 'পাসওয়ার্ড রিসেট করতে সমস্যা হয়েছে।');
+    } finally {
+      setResettingPassword(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
     setLoading(true);
 
     const cleanIdentifier = identifier.trim();
@@ -101,6 +173,109 @@ export default function LoginPage() {
             </div>
           )}
 
+          {successMsg && (
+            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400 mt-0.5" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          {forgotMode ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-700/70 pb-3">
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <KeyRound className="w-4 h-4 text-emerald-400" />
+                  <span>পাসওয়ার্ড রিসেট করুন</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(false);
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>লগইনে ফিরুন</span>
+                </button>
+              </div>
+
+              {!resetOtpToken ? (
+                <form onSubmit={handleSendResetOtp} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      আপনার নিবন্ধিত ইমেইল ঠিকানা দিন:
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      placeholder="merchant@example.com"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={sendingResetOtp}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all disabled:opacity-50 text-sm"
+                  >
+                    {sendingResetOtp ? 'কোড পাঠানো হচ্ছে...' : 'ইমেইলে রিসেট কোড পাঠান'}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleResetPassword} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      ইমেইলে যাওয়া ৬-সংখ্যার কোড:
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      maxLength={6}
+                      placeholder="123456"
+                      value={resetOtpCode}
+                      onChange={(e) => setResetOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      নতুন পাসওয়ার্ড (সর্বনিম্ন ৬ অক্ষর):
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="••••••••"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={resettingPassword}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all disabled:opacity-50 text-sm"
+                  >
+                    {resettingPassword ? 'আপডেট হচ্ছে...' : 'নতুন পাসওয়ার্ড সেভ করুন'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetOtpToken('');
+                      setResetOtpCode('');
+                    }}
+                    className="w-full text-xs text-slate-400 hover:text-slate-200 underline"
+                  >
+                    ইমেইল পরিবর্তন / পুনরায় কোড নিন
+                  </button>
+                </form>
+              )}
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Identifier: Email or Mobile */}
             <div>
@@ -132,9 +307,23 @@ export default function LoginPage() {
 
             {/* Password */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                পাসওয়ার্ড
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-slate-300">
+                  পাসওয়ার্ড
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(true);
+                    setError(null);
+                    setSuccessMsg(null);
+                    if (identifier.includes('@')) setResetEmail(identifier.trim());
+                  }}
+                  className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                >
+                  পাসওয়ার্ড ভুলে গেছেন?
+                </button>
+              </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   <Lock className="w-4 h-4" />
@@ -181,6 +370,7 @@ export default function LoginPage() {
               </button>
             </div>
           </form>
+          )}
 
           {/* Footer Switch */}
           <div className="text-center text-sm text-slate-400 pt-2 border-t border-slate-700/60">

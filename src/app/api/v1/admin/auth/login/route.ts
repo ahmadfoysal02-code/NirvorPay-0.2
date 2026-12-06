@@ -5,27 +5,21 @@ import {
   getAdminCookieOptions,
   getSuperAdminEmail,
 } from '@/lib/auth';
-
-const pinAttempts = new Map<string, { count: number; blockedUntil?: number }>();
-
-function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get('cf-connecting-ip') ||
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    'unknown'
-  );
-}
+import {
+  checkRateLimitAsync,
+  recordRateLimitHitAsync,
+  clearRateLimitAsync,
+  extractClientIp,
+} from '@/lib/securityStore';
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = getClientIp(req);
-    const now = Date.now();
-    const record = pinAttempts.get(ip);
+    const ip = extractClientIp(req.headers);
+    const rateCheck = await checkRateLimitAsync('admin_pin', ip, 15 * 60 * 1000);
 
-    if (record?.blockedUntil && now < record.blockedUntil) {
-      const waitSec = Math.ceil((record.blockedUntil - now) / 1000);
+    if (!rateCheck.allowed) {
       return NextResponse.json(
-        { success: false, message: `অনেকবার ভুল পিন দেওয়া হয়েছে। ${waitSec} সেকেন্ড পর আবার চেষ্টা করুন।` },
+        { success: false, message: `অনেকবার ভুল পিন দেওয়া হয়েছে। ${rateCheck.waitSeconds} সেকেন্ড পর আবার চেষ্টা করুন।` },
         { status: 429 }
       );
     }
@@ -42,10 +36,10 @@ export async function POST(req: NextRequest) {
 
     const valid = await verifyCurrentSuperAdminPin(pin);
     if (!valid) {
-      const nextCount = (record?.blockedUntil && now >= record.blockedUntil ? 0 : record?.count || 0) + 1;
-      pinAttempts.set(ip, {
-        count: nextCount,
-        ...(nextCount >= 5 ? { blockedUntil: now + 5 * 60 * 1000 } : {}),
+      await recordRateLimitHitAsync('admin_pin', ip, {
+        maxAttempts: 5,
+        windowMs: 15 * 60 * 1000,
+        blockMs: 5 * 60 * 1000,
       });
       return NextResponse.json(
         { success: false, message: 'ভুল সুপার অ্যাডমিন পিন কোড!' },
@@ -53,7 +47,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    pinAttempts.delete(ip);
+    await clearRateLimitAsync('admin_pin', ip);
     const adminEmail = getSuperAdminEmail();
     const token = createAdminSessionToken(adminEmail, 7);
     const cookieOpts = getAdminCookieOptions(req, 7 * 24 * 60 * 60);

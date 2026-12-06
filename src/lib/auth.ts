@@ -7,6 +7,15 @@ import { Merchant } from './types';
 const SESSION_SECRET = process.env.SESSION_SECRET || 'nirvor_pay_secure_secret_key_bangladesh_2026';
 export const SESSION_COOKIE_NAME = 'nirvor_session';
 
+export function safeTimingEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length || bufA.length === 0) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function getSessionCookieOptions(req: NextRequest, maxAge: number = 30 * 24 * 60 * 60) {
   const isHttps = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
   const host = (req.headers.get('host') || req.nextUrl.hostname || '').split(':')[0].toLowerCase();
@@ -69,7 +78,7 @@ export function verifySessionToken(token: string): { merchantId: string; exp: nu
     if (!payload || !signature) return null;
 
     const expectedSignature = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
-    if (signature !== expectedSignature) return null;
+    if (!safeTimingEqual(signature, expectedSignature)) return null;
 
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
     if (Date.now() > data.exp) return null;
@@ -86,25 +95,37 @@ const usedOtpNonces = new Set<string>();
 /**
  * Create a stateless HMAC-signed OTP verification token
  */
-export function createOtpToken(email: string, otpCode: string, ttlMs: number = 10 * 60 * 1000): string {
+export function createOtpToken(
+  email: string,
+  otpCode: string,
+  ttlMs: number = 10 * 60 * 1000,
+  purpose: 'signup' | 'reset' = 'signup'
+): string {
   const cleanEmail = email.trim().toLowerCase();
   const cleanCode = otpCode.trim();
   const nonce = crypto.randomBytes(12).toString('hex');
   const exp = Date.now() + ttlMs;
   const codeHash = crypto
     .createHash('sha256')
-    .update(`${nonce}:${cleanEmail}:${cleanCode}:${SESSION_SECRET}`)
+    .update(`${nonce}:${purpose}:${cleanEmail}:${cleanCode}:${SESSION_SECRET}`)
     .digest('hex');
 
-  const payload = Buffer.from(JSON.stringify({ email: cleanEmail, nonce, codeHash, exp })).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({ email: cleanEmail, purpose, nonce, codeHash, exp })
+  ).toString('base64url');
   const signature = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${signature}`;
 }
 
 /**
- * Verify OTP token against user-entered code & email
+ * Verify OTP token against user-entered code, email, and purpose
  */
-export function verifyOtpToken(token: string, email: string, otpCode: string): { valid: boolean; message?: string } {
+export function verifyOtpToken(
+  token: string,
+  email: string,
+  otpCode: string,
+  expectedPurpose: 'signup' | 'reset' = 'signup'
+): { valid: boolean; nonce?: string; exp?: number; message?: string } {
   try {
     const [payload, signature] = (token || '').split('.');
     if (!payload || !signature) {
@@ -112,7 +133,7 @@ export function verifyOtpToken(token: string, email: string, otpCode: string): {
     }
 
     const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
-    if (signature !== expectedSig) {
+    if (!safeTimingEqual(signature, expectedSig)) {
       return { valid: false, message: 'ভেরিফিকেশন টোকেন সঠিক নয়।' };
     }
 
@@ -122,6 +143,10 @@ export function verifyOtpToken(token: string, email: string, otpCode: string): {
 
     if (!data?.nonce || !data?.codeHash || !data?.email || !data?.exp) {
       return { valid: false, message: 'ভেরিফিকেশন টোকেন অকার্যকর।' };
+    }
+    const tokenPurpose = data.purpose || 'signup';
+    if (tokenPurpose !== expectedPurpose) {
+      return { valid: false, message: 'ভেরিফিকেশন টোকেনের ধরন সঠিক নয়।' };
     }
     if (Date.now() > Number(data.exp)) {
       return { valid: false, message: 'কোডের মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে নতুন কোড নিন।' };
@@ -140,17 +165,17 @@ export function verifyOtpToken(token: string, email: string, otpCode: string): {
 
     const expectedHash = crypto
       .createHash('sha256')
-      .update(`${data.nonce}:${cleanEmail}:${cleanCode}:${SESSION_SECRET}`)
+      .update(`${data.nonce}:${tokenPurpose}:${cleanEmail}:${cleanCode}:${SESSION_SECRET}`)
       .digest('hex');
 
-    if (expectedHash !== data.codeHash) {
+    if (!safeTimingEqual(expectedHash, data.codeHash)) {
       otpAttemptTracker.set(data.nonce, attempts + 1);
       return { valid: false, message: 'প্রদত্ত ৬-সংখ্যার ভেরিফিকেশন কোডটি সঠিক নয়।' };
     }
 
     usedOtpNonces.add(data.nonce);
     otpAttemptTracker.delete(data.nonce);
-    return { valid: true };
+    return { valid: true, nonce: String(data.nonce), exp: Number(data.exp) };
   } catch {
     return { valid: false, message: 'ভেরিফিকেশন যাচাই করতে সমস্যা হয়েছে।' };
   }
@@ -253,7 +278,7 @@ export function verifyAdminSessionToken(token: string): { adminEmail: string; ro
     if (!payload || !signature) return null;
 
     const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
-    if (signature !== expectedSig) return null;
+    if (!safeTimingEqual(signature, expectedSig)) return null;
 
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
     if (data?.role !== 'super_admin' || !data?.adminEmail || !data?.exp || Date.now() > Number(data.exp)) {

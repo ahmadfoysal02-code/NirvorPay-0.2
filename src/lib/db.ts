@@ -121,6 +121,69 @@ export function getMerchantByEmail(email: string): any | null {
   return store.merchants.find(x => x.email.trim().toLowerCase() === cleanEmail) || null;
 }
 
+export async function getMerchantByEmailAsync(email: string): Promise<any | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return null;
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('merchants')
+        .select('*')
+        .eq('email', cleanEmail)
+        .limit(1);
+
+      if (data && data.length > 0 && !error) {
+        return data[0];
+      }
+    } catch {}
+  }
+
+  return getMerchantByEmail(cleanEmail);
+}
+
+export async function resetMerchantPasswordByEmailAsync(
+  email: string,
+  newPassword: string
+): Promise<{ success: boolean; message: string }> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanPassword = newPassword.trim();
+  if (!cleanEmail || cleanPassword.length < 6) {
+    return { success: false, message: 'ন্যূনতম ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।' };
+  }
+
+  const newHash = hashPassword(cleanPassword);
+  const nowIso = new Date().toISOString();
+  let updated = false;
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('merchants')
+      .update({ password_hash: newHash, updated_at: nowIso })
+      .eq('email', cleanEmail)
+      .select('id');
+
+    if (!error && data && data.length > 0) {
+      updated = true;
+    }
+  }
+
+  const store = loadStore();
+  const idx = store.merchants.findIndex(x => x.email.trim().toLowerCase() === cleanEmail);
+  if (idx >= 0) {
+    store.merchants[idx].password_hash = newHash;
+    store.merchants[idx].updated_at = nowIso;
+    saveStore(store);
+    updated = true;
+  }
+
+  if (!updated) {
+    return { success: false, message: 'এই ইমেইল ঠিকানায় কোনো অ্যাকাউন্ট পাওয়া যায়নি।' };
+  }
+
+  return { success: true, message: 'পাসওয়ার্ড সফলভাবে রিসেট হয়েছে! এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।' };
+}
+
 export function getAllMerchantsForAdmin() {
   const store = loadStore();
   const brands = store.brands;

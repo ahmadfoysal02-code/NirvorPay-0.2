@@ -1,21 +1,24 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSiteSettings } from '@/lib/siteSettings';
+import { safeTimingEqual } from '@/lib/auth';
 import { adminUpdateMerchantPlanAsync } from '@/lib/db';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
-    const signature = req.headers.get('x-nirvor-signature') || '';
+    const signature = (req.headers.get('x-nirvor-signature') || '').trim();
     const settings = await getSiteSettings(true);
     const secretKey = (settings.platform_payment_api?.secret_key || '').trim();
 
-    if (secretKey && signature) {
-      const expectedSig = crypto.createHmac('sha256', secretKey).update(rawBody).digest('hex');
-      if (signature !== expectedSig) {
-        return NextResponse.json({ success: false, message: 'Invalid webhook signature' }, { status: 401 });
-      }
+    if (!secretKey || !signature) {
+      return NextResponse.json({ success: false, message: 'Missing webhook signature or secret key' }, { status: 401 });
+    }
+
+    const expectedSig = crypto.createHmac('sha256', secretKey).update(rawBody).digest('hex');
+    if (!safeTimingEqual(signature, expectedSig)) {
+      return NextResponse.json({ success: false, message: 'Invalid webhook signature' }, { status: 401 });
     }
 
     const payload = JSON.parse(rawBody);

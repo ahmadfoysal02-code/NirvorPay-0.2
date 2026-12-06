@@ -60,6 +60,22 @@ export async function GET(req: NextRequest) {
       } catch {}
     }
 
+    const effectiveLimits = await getMerchantEffectivePlanLimitsAsync(merchantId);
+    const baseDate = effectiveLimits.subscription_renews_at || effectiveLimits.trial_ends_at;
+    const daysLeft = baseDate
+      ? Math.max(0, Math.ceil((new Date(baseDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+      : 0;
+
+    sub = {
+      plan: effectiveLimits.planId,
+      status: effectiveLimits.status,
+      billing_cycle: effectiveLimits.billing_cycle,
+      trial_days_left: daysLeft,
+      trial_ends_at: effectiveLimits.trial_ends_at,
+      subscription_renews_at: effectiveLimits.subscription_renews_at,
+      is_trial_active: effectiveLimits.status === 'trial' && daysLeft > 0,
+    };
+
     const activePlans = (settings.pricing_plans || []).filter((p) => p.is_active !== false);
     const plansMap: Record<string, PricingPlan> = {};
     for (const p of activePlans) {
@@ -71,8 +87,6 @@ export async function GET(req: NextRequest) {
       settings.platform_payment_api?.app_id?.trim() &&
       settings.platform_payment_api?.secret_key?.trim()
     );
-
-    const effectiveLimits = await getMerchantEffectivePlanLimitsAsync(merchantId);
 
     return NextResponse.json({
       success: true,

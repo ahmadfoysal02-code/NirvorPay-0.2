@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { registerMerchantAsync } from '@/lib/db';
 import { createSessionToken, getSessionCookieOptions, verifyOtpToken } from '@/lib/auth';
+import { consumeOtpNonceOnceAsync } from '@/lib/securityStore';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,10 +24,18 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const otpCheck = verifyOtpToken(String(otp_token), String(email), String(otp_code));
-      if (!otpCheck.valid) {
+      const otpCheck = verifyOtpToken(String(otp_token), String(email), String(otp_code), 'signup');
+      if (!otpCheck.valid || !otpCheck.nonce || !otpCheck.exp) {
         return NextResponse.json(
           { success: false, message: otpCheck.message || 'ভেরিফিকেশন কোড সঠিক নয়।' },
+          { status: 400 }
+        );
+      }
+
+      const freshNonce = await consumeOtpNonceOnceAsync(otpCheck.nonce, otpCheck.exp);
+      if (!freshNonce) {
+        return NextResponse.json(
+          { success: false, message: 'এই কোডটি ইতিমধ্যে ব্যবহার করা হয়েছে। নতুন কোড নিন।' },
           { status: 400 }
         );
       }

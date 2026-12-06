@@ -4,6 +4,7 @@ import { createOtpToken } from '@/lib/auth';
 import { sendRegistrationOtpEmail } from '@/lib/email';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { getMerchantByEmail } from '@/lib/db';
+import { checkRateLimitAsync, recordRateLimitHitAsync, extractClientIp } from '@/lib/securityStore';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,6 +16,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { success: false, message: 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা দিন।' },
         { status: 400 }
+      );
+    }
+
+    const ip = extractClientIp(req.headers);
+    const rateKey = `${cleanEmail}:${ip}`;
+    const rateCheck = await checkRateLimitAsync('otp_signup', rateKey, 15 * 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { success: false, message: `অনেকবার কোড চাওয়া হয়েছে। অনুগ্রহ করে ${rateCheck.waitSeconds} সেকেন্ড পর চেষ্টা করুন।` },
+        { status: 429 }
       );
     }
 
@@ -48,6 +59,12 @@ export async function POST(req: NextRequest) {
         );
       }
     }
+
+    await recordRateLimitHitAsync('otp_signup', rateKey, {
+      maxAttempts: 5,
+      windowMs: 15 * 60 * 1000,
+      blockMs: 15 * 60 * 1000,
+    });
 
     const otpCode = crypto.randomInt(100000, 1000000).toString();
     const sendRes = await sendRegistrationOtpEmail(cleanEmail, otpCode, name);

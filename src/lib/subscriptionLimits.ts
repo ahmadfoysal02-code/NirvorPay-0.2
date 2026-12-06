@@ -13,6 +13,10 @@ export interface EffectivePlanLimits {
   planId: string;
   planName: string;
   status: string;
+  rawPlanId: string;
+  billing_cycle: 'monthly' | 'yearly';
+  trial_ends_at: string;
+  subscription_renews_at: string | null;
   store_limit: number;
   device_limit: number;
   monthly_tx_limit: number; // 0 = unlimited
@@ -28,8 +32,12 @@ export async function getMerchantEffectivePlanLimitsAsync(
   ]);
 
   const localSub = getMerchantSubscription(merchantId);
+  const defaultTrialEnd = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   let planId = (localSub?.plan || merchant?.subscription_plan || 'pro').toLowerCase();
   let status = (localSub?.status || merchant?.subscription_status || 'trial').toLowerCase();
+  let billingCycle = (localSub?.billing_cycle || merchant?.billing_cycle || 'monthly') as 'monthly' | 'yearly';
+  let trialEndsAt = localSub?.trial_ends_at || merchant?.trial_ends_at || defaultTrialEnd;
+  let renewsAt: string | null = localSub?.subscription_renews_at || merchant?.subscription_renews_at || null;
 
   if (isSupabaseConfigured && supabase && merchantId) {
     try {
@@ -43,8 +51,27 @@ export async function getMerchantEffectivePlanLimitsAsync(
       if (override) {
         if (override.subscription_plan) planId = String(override.subscription_plan).toLowerCase();
         if (override.subscription_status) status = String(override.subscription_status).toLowerCase();
+        if (override.billing_cycle === 'yearly' || override.billing_cycle === 'monthly') {
+          billingCycle = override.billing_cycle;
+        }
+        if (override.trial_ends_at) trialEndsAt = String(override.trial_ends_at);
+        if (override.subscription_renews_at) renewsAt = String(override.subscription_renews_at);
       }
     } catch {}
+  }
+
+  // Enforce automatic expiry when trial window or active billing period ends (except Free plan)
+  const now = Date.now();
+  if (status === 'trial' && trialEndsAt) {
+    const endMs = new Date(trialEndsAt).getTime();
+    if (!Number.isNaN(endMs) && now > endMs) {
+      status = 'expired';
+    }
+  } else if (status === 'active' && planId !== 'free' && renewsAt) {
+    const renewMs = new Date(renewsAt).getTime();
+    if (!Number.isNaN(renewMs) && now > renewMs) {
+      status = 'expired';
+    }
   }
 
   const allPlans: PricingPlan[] =
@@ -52,7 +79,7 @@ export async function getMerchantEffectivePlanLimitsAsync(
       ? settings.pricing_plans
       : defaultPricingPlans;
 
-  // Expired accounts fall back to Free limits
+  // Expired accounts automatically fall back to Free limits & features
   if (status === 'expired') {
     const freePlan = normalizePlanFeatureConfig(
       allPlans.find((p) => p.id.toLowerCase() === 'free') || defaultPricingPlans[0]
@@ -60,7 +87,11 @@ export async function getMerchantEffectivePlanLimitsAsync(
     return {
       planId: 'free',
       planName: freePlan.name || 'Free',
-      status,
+      status: 'expired',
+      rawPlanId: planId,
+      billing_cycle: billingCycle,
+      trial_ends_at: trialEndsAt,
+      subscription_renews_at: renewsAt,
       store_limit: freePlan.store_limit ?? 1,
       device_limit: freePlan.device_limit ?? 1,
       monthly_tx_limit: freePlan.monthly_tx_limit ?? 50,
@@ -78,6 +109,10 @@ export async function getMerchantEffectivePlanLimitsAsync(
     planId: matched.id,
     planName: matched.name,
     status,
+    rawPlanId: planId,
+    billing_cycle: billingCycle,
+    trial_ends_at: trialEndsAt,
+    subscription_renews_at: renewsAt,
     store_limit: Number(matched.store_limit || 1),
     device_limit: Number(matched.device_limit || 1),
     monthly_tx_limit: Number(matched.monthly_tx_limit || 0),

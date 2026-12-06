@@ -1,47 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPaymentWithTrxIdAsync, getPaymentRequestAsync } from '@/lib/db';
-
-// Rate Limiter Store: payment_id -> { attempts: number, lastAttempt: number, blockedUntil?: number }
-const attemptsMap = new Map<string, { attempts: number; lastAttempt: number; blockedUntil?: number }>();
-
-function checkRateLimit(paymentId: string): { allowed: boolean; message?: string } {
-  const now = Date.now();
-  const record = attemptsMap.get(paymentId);
-
-  // If blocked, check if block expired
-  if (record?.blockedUntil) {
-    if (now < record.blockedUntil) {
-      const waitSeconds = Math.ceil((record.blockedUntil - now) / 1000);
-      return { 
-        allowed: false, 
-        message: `নিরাপত্তার স্বার্থে আপনার সাবমিশন সাময়িকভাবে ব্লক করা হয়েছে। অনুগ্রহ করে ${waitSeconds} সেকেন্ড পর চেষ্টা করুন।` 
-      };
-    } else {
-      // Unblock and reset
-      attemptsMap.delete(paymentId);
-    }
-  }
-
-  return { allowed: true };
-}
-
-function recordFailedAttempt(paymentId: string) {
-  const now = Date.now();
-  const record = attemptsMap.get(paymentId) || { attempts: 0, lastAttempt: now };
-  record.attempts += 1;
-  record.lastAttempt = now;
-
-  // If failed 5 times, block for 3 minutes
-  if (record.attempts >= 5) {
-    record.blockedUntil = now + 180000; // 3 minutes cooldown
-  }
-
-  attemptsMap.set(paymentId, record);
-}
-
-function clearAttempts(paymentId: string) {
-  attemptsMap.delete(paymentId);
-}
+import {
+  checkRateLimitAsync,
+  recordRateLimitHitAsync,
+  clearRateLimitAsync,
+  extractClientIp,
+} from '@/lib/securityStore';
 
 export async function POST(req: NextRequest) {
   try {
@@ -55,11 +19,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Rate Limit Check
-    const rateCheck = checkRateLimit(payment_id);
+    const ip = extractClientIp(req.headers);
+    const rateKey = `${payment_id}:${ip}`;
+    const rateCheck = await checkRateLimitAsync('checkout_verify', rateKey, 10 * 60 * 1000);
     if (!rateCheck.allowed) {
       return NextResponse.json(
-        { success: false, message: rateCheck.message },
+        {
+          success: false,
+          message: `নিরাপত্তার স্বার্থে আপনার সাবমিশন সাময়িকভাবে ব্লক করা হয়েছে। অনুগ্রহ করে ${rateCheck.waitSeconds} সেকেন্ড পর চেষ্টা করুন।`,
+        },
         { status: 429 }
       );
     }
@@ -67,7 +35,7 @@ export async function POST(req: NextRequest) {
     const result = await verifyPaymentWithTrxIdAsync(payment_id, trx_id);
 
     if (result.success) {
-      clearAttempts(payment_id);
+      await clearRateLimitAsync('checkout_verify', rateKey);
       const payment = await getPaymentRequestAsync(payment_id);
       return NextResponse.json({
         success: true,
@@ -79,7 +47,11 @@ export async function POST(req: NextRequest) {
         redirect_url: payment?.redirect_url || null,
       });
     } else {
-      recordFailedAttempt(payment_id);
+      await recordRateLimitHitAsync('checkout_verify', rateKey, {
+        maxAttempts: 5,
+        windowMs: 10 * 60 * 1000,
+        blockMs: 3 * 60 * 1000,
+      });
       return NextResponse.json(
         { success: false, message: result.message },
         { status: 400 }
