@@ -2404,6 +2404,30 @@ export default function SuperAdminPage() {
               </div>
 
               <div className="space-y-4 text-xs">
+                {/* Prominent Gateway Enable/Disable Switch */}
+                <label className={`flex items-center justify-between gap-4 p-4 rounded-2xl border cursor-pointer transition-all ${
+                  gatewayConfig.enabled
+                    ? 'bg-emerald-950/30 border-emerald-600/50'
+                    : 'bg-amber-950/30 border-amber-600/50'
+                }`}>
+                  <div>
+                    <div className="text-sm font-bold text-white">
+                      অটোমেটেড সাবস্ক্রিপশন পেমেন্ট গেটওয়ে চালু রাখুন
+                    </div>
+                    <p className="text-[11px] text-slate-300 mt-0.5">
+                      {gatewayConfig.enabled
+                        ? 'গেটওয়ে সক্রিয় আছে — মার্চেন্টরা প্যাকেজ কিনতে গেলে অটোমেটিক পেমেন্ট পেজে যাবে।'
+                        : 'বর্তমানে গেটওয়ে বন্ধ আছে — চালু করতে ডানপাশের সুইচটি অন করে সেভ করুন।'}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(gatewayConfig.enabled)}
+                    onChange={(e) => handleUpdateGateway({ enabled: e.target.checked })}
+                    className="w-5 h-5 accent-emerald-500 rounded shrink-0 cursor-pointer"
+                  />
+                </label>
+
                 <div>
                   <label className="block text-slate-300 font-bold mb-1.5">API Base URL:</label>
                   <input
