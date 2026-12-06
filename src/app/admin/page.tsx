@@ -61,6 +61,12 @@ import {
   BannerTheme,
   ImageBannerSlide,
   PricingPlan,
+  PlanTier,
+  PLAN_TIER_META,
+  PLAN_FEATURE_CATALOG,
+  inferPlanTier,
+  resolvePlanFeatureLabel,
+  getRecommendedFeatureLabelsForPlan,
   PlatformPaymentApiConfig,
   defaultSiteSettings,
   defaultBannerSlides,
@@ -120,6 +126,27 @@ export default function SuperAdminPage() {
   // Pure Image Logo Settings State
   const [brandSettings, setBrandSettings] = useState<SiteSettings>(defaultSiteSettings);
   const [savingBranding, setSavingBranding] = useState(false);
+
+  // Interactive Package Builder & Feature Selector State
+  const [newPlanModalOpen, setNewPlanModalOpen] = useState(false);
+  const [newPlanInsertAt, setNewPlanInsertAt] = useState<number>(0);
+  const [newPlanDraft, setNewPlanDraft] = useState<PricingPlan>({
+    id: 'custom_plan',
+    name: 'নতুন প্যাকেজ',
+    tagline: 'কাস্টম বিজনেস প্যাকেজ',
+    monthly_price: 499,
+    yearly_price: 4990,
+    store_limit: 1,
+    device_limit: 1,
+    monthly_tx_limit: 0,
+    recommended_tier: 'starter',
+    features: [],
+    popular: false,
+    cta_text: 'প্যাকেজটি নিন',
+    is_active: true,
+  });
+  const [expandedFeatureCards, setExpandedFeatureCards] = useState<Record<number, boolean>>({});
+  const [customFeatureInputs, setCustomFeatureInputs] = useState<Record<string, string>>({});
 
   const fetchAdminData = async () => {
     try {
@@ -420,32 +447,143 @@ export default function SuperAdminPage() {
   const plansList: PricingPlan[] = brandSettings.pricing_plans || defaultPricingPlans;
   const gatewayConfig: PlatformPaymentApiConfig = brandSettings.platform_payment_api || defaultPlatformPaymentApi;
 
-  const handleAddPlan = () => {
-    const newPlan: PricingPlan = {
+  const createDraftForTier = (tier: PlanTier = 'starter'): PricingPlan => {
+    const meta = PLAN_TIER_META[tier];
+    const base: PricingPlan = {
       id: `plan_${Date.now().toString().slice(-4)}`,
-      name: 'নতুন প্যাকেজ',
-      tagline: 'কাস্টম বিজনেস প্যাকেজ',
-      monthly_price: 990,
-      yearly_price: 9500,
-      store_limit: 5,
-      device_limit: 2,
-      features: ['অটোমেটিক SMS ভেরিফিকেশন', 'রিয়েল-টাইম ওয়েবহুক', '২৪/৭ সাপোর্ট'],
-      popular: false,
-      cta_text: 'প্যাকেজটি নিন',
+      name: `${meta.shortLabel} Custom`,
+      tagline: meta.description,
+      monthly_price: meta.defaultMonthlyPrice,
+      yearly_price: meta.defaultYearlyPrice,
+      store_limit: meta.defaultStoreLimit,
+      device_limit: meta.defaultDeviceLimit,
+      monthly_tx_limit: meta.defaultMonthlyTxLimit,
+      recommended_tier: tier,
+      features: [],
+      popular: tier === 'pro',
+      cta_text: tier === 'free' ? 'ফ্রি শুরু করুন' : 'প্যাকেজটি নিন',
       is_active: true,
     };
+    base.features = getRecommendedFeatureLabelsForPlan(base, tier);
+    return base;
+  };
+
+  const handleOpenNewPlanBuilder = () => {
+    setNewPlanDraft(createDraftForTier('starter'));
+    setNewPlanInsertAt(plansList.length);
+    setCustomFeatureInputs((prev) => ({ ...prev, new: '' }));
+    setNewPlanModalOpen(true);
+  };
+
+  const syncDynamicFeatureOnLimitChange = (
+    oldPlan: PricingPlan,
+    patch: Partial<PricingPlan>
+  ): Partial<PricingPlan> => {
+    const merged: PricingPlan = { ...oldPlan, ...patch };
+    let nextFeatures = [...(oldPlan.features || [])];
+    for (const item of PLAN_FEATURE_CATALOG) {
+      if (!item.dynamicType) continue;
+      const oldLabel = resolvePlanFeatureLabel(item, oldPlan);
+      const newLabel = resolvePlanFeatureLabel(item, merged);
+      if (oldLabel !== newLabel && nextFeatures.includes(oldLabel)) {
+        nextFeatures = nextFeatures.map((f) => (f === oldLabel ? newLabel : f));
+      }
+    }
+    return { ...patch, features: nextFeatures };
+  };
+
+  const handleCreatePlanFromModal = async (saveImmediately: boolean) => {
+    const cleanId =
+      newPlanDraft.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') ||
+      `plan_${Date.now().toString().slice(-4)}`;
+    const cleanName = newPlanDraft.name.trim() || 'নতুন প্যাকেজ';
+    const created: PricingPlan = {
+      ...newPlanDraft,
+      id: plansList.some((p) => p.id === cleanId) ? `${cleanId}_${Date.now().toString().slice(-3)}` : cleanId,
+      name: cleanName,
+      features: (newPlanDraft.features || []).filter(Boolean),
+    };
+
+    const nextPlans = [...plansList];
+    const insertIdx = Math.max(0, Math.min(newPlanInsertAt, nextPlans.length));
+    nextPlans.splice(insertIdx, 0, created);
+
     setBrandSettings((prev) => ({
       ...prev,
-      pricing_plans: [...(prev.pricing_plans || defaultPricingPlans), newPlan],
+      pricing_plans: nextPlans,
     }));
+    setExpandedFeatureCards((prev) => ({ ...prev, [insertIdx]: true }));
+    setNewPlanModalOpen(false);
+
+    if (saveImmediately) {
+      await handleSavePlans(nextPlans);
+    } else {
+      setToastMsg({
+        type: 'success',
+        text: `"${created.name}" #${insertIdx + 1} নম্বরে যোগ হয়েছে। লাইভ করতে 'প্যাকেজ সেভ ও লাইভ করুন' চাপুন।`,
+      });
+    }
   };
 
   const handleUpdatePlan = (index: number, patch: Partial<PricingPlan>) => {
     setBrandSettings((prev) => {
       const next = [...(prev.pricing_plans || defaultPricingPlans)];
-      next[index] = { ...next[index], ...patch };
+      const current = next[index];
+      if (!current) return prev;
+      const syncedPatch =
+        'store_limit' in patch || 'device_limit' in patch || 'monthly_tx_limit' in patch
+          ? syncDynamicFeatureOnLimitChange(current, patch)
+          : patch;
+      next[index] = { ...current, ...syncedPatch };
       return { ...prev, pricing_plans: next };
     });
+  };
+
+  const handleMovePlan = (index: number, dir: -1 | 1) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.pricing_plans || defaultPricingPlans)];
+      const target = index + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, pricing_plans: next };
+    });
+  };
+
+  const handleMovePlanToPosition = (fromIndex: number, toIndex: number) => {
+    setBrandSettings((prev) => {
+      const next = [...(prev.pricing_plans || defaultPricingPlans)];
+      if (
+        fromIndex < 0 ||
+        fromIndex >= next.length ||
+        toIndex < 0 ||
+        toIndex >= next.length ||
+        fromIndex === toIndex
+      ) {
+        return prev;
+      }
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return { ...prev, pricing_plans: next };
+    });
+  };
+
+  const handleDuplicatePlan = (index: number) => {
+    const source = plansList[index];
+    if (!source) return;
+    const copy: PricingPlan = {
+      ...source,
+      id: `${source.id}_copy_${Date.now().toString().slice(-3)}`,
+      name: `${source.name} Copy`,
+      popular: false,
+      features: [...(source.features || [])],
+    };
+    const nextPlans = [...plansList];
+    nextPlans.splice(index + 1, 0, copy);
+    setBrandSettings((prev) => ({
+      ...prev,
+      pricing_plans: nextPlans,
+    }));
+    setExpandedFeatureCards((prev) => ({ ...prev, [index + 1]: true }));
   };
 
   const handleDeletePlan = (index: number) => {
@@ -459,20 +597,20 @@ export default function SuperAdminPage() {
     }));
   };
 
-  const handleSavePlans = async () => {
+  const handleSavePlans = async (overridePlans?: PricingPlan[]) => {
     setSavingBranding(true);
     try {
       const res = await fetch('/api/v1/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          pricing_plans: plansList,
+          pricing_plans: overridePlans || plansList,
         }),
       });
       const json = await res.json();
       if (json.success) {
         setBrandSettings((prev) => ({ ...prev, ...json.settings }));
-        setToastMsg({ type: 'success', text: 'সাইটের প্যাকেজ তালিকা সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
+        setToastMsg({ type: 'success', text: 'সাইটের প্যাকেজ তালিকা ও ক্রম সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
         window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
       } else {
         setToastMsg({ type: 'error', text: json.message || 'প্যাকেজ সেভ করতে সমস্যা হয়েছে।' });
@@ -482,6 +620,223 @@ export default function SuperAdminPage() {
     } finally {
       setSavingBranding(false);
     }
+  };
+
+  const toggleFeatureInList = (features: string[], label: string): string[] => {
+    if (features.includes(label)) {
+      return features.filter((f) => f !== label);
+    }
+    return [...features, label];
+  };
+
+  const renderPlanFeatureSelector = (
+    plan: PricingPlan,
+    inputKey: string,
+    onChangeFeatures: (nextFeatures: string[]) => void,
+    onChangeTier: (tier: PlanTier) => void
+  ) => {
+    const activeTier = inferPlanTier(plan);
+    const currentFeatures = plan.features || [];
+    const catalogResolvedLabels = PLAN_FEATURE_CATALOG.map((item) => ({
+      item,
+      resolvedLabel: resolvePlanFeatureLabel(item, plan),
+    }));
+    const catalogLabelSet = new Set(catalogResolvedLabels.map((c) => c.resolvedLabel));
+    const customOnlyFeatures = currentFeatures.filter((f) => !catalogLabelSet.has(f));
+
+    const categories: Array<{ id: 'capacity' | 'payment' | 'automation' | 'support'; title: string }> = [
+      { id: 'capacity', title: 'স্টোর, ডিভাইস ও অর্ডার লিমিট' },
+      { id: 'payment', title: 'পেমেন্ট মেথড ও চার্জ' },
+      { id: 'automation', title: 'অটোমেশন, API ও কাস্টমাইজেশন' },
+      { id: 'support', title: 'সাপোর্ট ও নির্ভরযোগ্যতা' },
+    ];
+
+    const draftCustom = customFeatureInputs[inputKey] || '';
+
+    const handleAddCustomFeature = () => {
+      const trimmed = draftCustom.trim();
+      if (!trimmed) return;
+      if (!currentFeatures.includes(trimmed)) {
+        onChangeFeatures([...currentFeatures, trimmed]);
+      }
+      setCustomFeatureInputs((prev) => ({ ...prev, [inputKey]: '' }));
+    };
+
+    const handleApplyRecommended = () => {
+      const recommended = getRecommendedFeatureLabelsForPlan(plan, activeTier);
+      const merged = Array.from(new Set([...recommended, ...customOnlyFeatures]));
+      onChangeFeatures(merged);
+    };
+
+    const handleSelectAllCatalog = () => {
+      const allLabels = catalogResolvedLabels.map((c) => c.resolvedLabel);
+      onChangeFeatures(Array.from(new Set([...allLabels, ...customOnlyFeatures])));
+    };
+
+    return (
+      <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        {/* Tier Recommender Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800/80 pb-3">
+          <div>
+            <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>প্ল্যানের ধরন অনুযায়ী রিকমেন্ডেড ফিচার:</span>
+            </span>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              যেই ধরনের প্ল্যান বানাচ্ছেন সেটি বেছে নিন — <span className="text-amber-300 font-semibold">★ রিকমেন্ডেড</span> ব্যাজ দেখে টিক দিন অথবা ১ ক্লিকে সব সিলেক্ট করুন।
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {(['free', 'starter', 'pro', 'enterprise'] as PlanTier[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => onChangeTier(t)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                  activeTier === t
+                    ? 'bg-purple-500/20 border-purple-400 text-purple-200'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                {PLAN_TIER_META[t].shortLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleApplyRecommended}
+              className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{PLAN_TIER_META[activeTier].shortLabel} এর রিকমেন্ডেড ফিচার টিক দিন</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSelectAllCatalog}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-semibold"
+            >
+              সবগুলো টিক দিন
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeFeatures([])}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-800 text-slate-400 hover:text-rose-300 text-[11px] font-semibold"
+            >
+              সব আনচেক করুন
+            </button>
+          </div>
+          <span className="text-[11px] font-bold text-emerald-400">
+            সিলেক্টেড: {currentFeatures.length}টি ফিচার
+          </span>
+        </div>
+
+        {/* Categorized Checkboxes */}
+        <div className="space-y-3">
+          {categories.map((cat) => {
+            const items = catalogResolvedLabels.filter((entry) => entry.item.category === cat.id);
+            return (
+              <div key={cat.id} className="space-y-1.5">
+                <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide">
+                  {cat.title}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {items.map(({ item, resolvedLabel }) => {
+                    const checked = currentFeatures.includes(resolvedLabel);
+                    const isRecommended = item.recommendedFor.includes(activeTier);
+                    return (
+                      <label
+                        key={item.key}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all text-xs ${
+                          checked
+                            ? 'bg-emerald-500/10 border-emerald-500/40 text-white'
+                            : isRecommended
+                              ? 'bg-slate-900/90 border-amber-500/25 text-slate-200 hover:border-amber-400/50'
+                              : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            onChangeFeatures(toggleFeatureInList(currentFeatures, resolvedLabel))
+                          }
+                          className="mt-0.5 rounded accent-emerald-500 w-4 h-4 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold leading-snug">{resolvedLabel}</div>
+                          {isRecommended && (
+                            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">
+                              ★ {PLAN_TIER_META[activeTier].shortLabel} রিকমেন্ডেড
+                            </span>
+                          )}
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Custom Features Chips + Adder */}
+        <div className="pt-2 border-t border-slate-800/80 space-y-2">
+          <div className="text-[11px] font-bold text-slate-400">
+            নিজস্ব কাস্টম ফিচার যোগ করুন (ঐচ্ছিক):
+          </div>
+          {customOnlyFeatures.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {customOnlyFeatures.map((feat, fIdx) => (
+                <span
+                  key={`${feat}_${fIdx}`}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-200"
+                >
+                  <span>{feat}</span>
+                  <button
+                    type="button"
+                    onClick={() => onChangeFeatures(currentFeatures.filter((f) => f !== feat))}
+                    className="text-slate-400 hover:text-rose-400 font-bold"
+                    title="সরান"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={draftCustom}
+              onChange={(e) =>
+                setCustomFeatureInputs((prev) => ({ ...prev, [inputKey]: e.target.value }))
+              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddCustomFeature();
+                }
+              }}
+              placeholder="যেমন: কাস্টম ইন্টিগ্রেশন বা ফ্রি সেটআপ..."
+              className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={handleAddCustomFeature}
+              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>যোগ দিন</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   // Platform NirvorPay Gateway Config Helpers
@@ -2196,21 +2551,21 @@ export default function SuperAdminPage() {
                   <span>সাইটের সাবস্ক্রিপশন প্যাকেজ ম্যানেজমেন্ট</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  এখান থেকে প্যাকেজের নাম, মাসিক/বাৎসরিক মূল্য, স্টোর লিমিট ও ফিচার যোগ বা পরিবর্তন করলে তা হোমপেজ ও মার্চেন্ট বিলিং পেজে সাথে সাথে আপডেট হবে।
+                  প্যাকেজের ক্রম (Order) নিজের মতো সাজান, নতুন প্যাকেজ তৈরি করার সময় সব ফিচার ও রিকমেন্ডেশন থেকে টিক দিয়ে ফিচার যোগ করুন এবং সেভ করুন।
                 </p>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
-                  onClick={handleAddPlan}
+                  onClick={handleOpenNewPlanBuilder}
                   className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-purple-950/40"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>নতুন প্যাকেজ যোগ করুন</span>
+                  <span>নতুন প্যাকেজ তৈরি করুন</span>
                 </button>
                 <button
                   type="button"
-                  onClick={handleSavePlans}
+                  onClick={() => handleSavePlans()}
                   disabled={savingBranding}
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-950/40"
                 >
@@ -2220,29 +2575,127 @@ export default function SuperAdminPage() {
               </div>
             </div>
 
+            {/* Interactive Plan Order Bar */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-200 flex items-center gap-2">
+                  <Sliders className="w-4 h-4 text-purple-400" />
+                  <span>সাইটে প্যাকেজ দেখানোর ক্রম (ইচ্ছামতো সাজান):</span>
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  বামে বা ডানে সরিয়ে সাজানোর পর &quot;প্যাকেজ সেভ ও লাইভ করুন&quot; বাটনে ক্লিক করুন
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {plansList.map((p, idx) => (
+                  <div
+                    key={`order_${p.id}_${idx}`}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs ${
+                      p.is_active === false
+                        ? 'bg-slate-950/60 border-slate-800/70 text-slate-500'
+                        : p.popular
+                          ? 'bg-emerald-500/10 border-emerald-500/40 text-white'
+                          : 'bg-slate-950 border-slate-800 text-slate-200'
+                    }`}
+                  >
+                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-black text-purple-300">
+                      #{idx + 1}
+                    </span>
+                    <span className="font-bold">{p.name || 'Plan'}</span>
+                    <span className="text-[11px] text-slate-400">
+                      ({Number(p.monthly_price) === 0 ? 'ফ্রি' : `৳${p.monthly_price}`})
+                    </span>
+                    <div className="flex items-center gap-1 ml-1 pl-2 border-l border-slate-800">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => handleMovePlan(idx, -1)}
+                        className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                        title="আগে নিন"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === plansList.length - 1}
+                        onClick={() => handleMovePlan(idx, 1)}
+                        className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                        title="পরে নিন"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {plansList.map((plan, idx) => (
+              {plansList.map((plan, idx) => {
+                const isFeatureEditorOpen = Boolean(expandedFeatureCards[idx]);
+                const activeTier = inferPlanTier(plan);
+                return (
                 <div
                   key={`${plan.id}_${idx}`}
                   className={`bg-slate-900 border rounded-3xl p-6 space-y-4 ${
                     plan.popular ? 'border-emerald-500/60 shadow-lg shadow-emerald-950/30' : 'border-slate-800'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-xs font-black text-purple-300">
-                        #{idx + 1}
-                      </span>
+                      <select
+                        value={idx}
+                        onChange={(e) => handleMovePlanToPosition(idx, Number(e.target.value))}
+                        className="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-black text-purple-300 cursor-pointer"
+                        title="ক্রম (Position) পরিবর্তন করুন"
+                      >
+                        {plansList.map((_, posIdx) => (
+                          <option key={posIdx} value={posIdx}>
+                            #{posIdx + 1}
+                          </option>
+                        ))}
+                      </select>
                       <div>
-                        <h3 className="text-sm font-bold text-white">{plan.name || 'Unnamed Plan'}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-white">{plan.name || 'Unnamed Plan'}</h3>
+                          <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 text-[10px] font-bold">
+                            {PLAN_TIER_META[activeTier].shortLabel}
+                          </span>
+                        </div>
                         <span className="text-[11px] font-mono text-slate-400">ID: {plan.id}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => handleMovePlan(idx, -1)}
+                        className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                        title="উপরে / আগে নিন"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === plansList.length - 1}
+                        onClick={() => handleMovePlan(idx, 1)}
+                        className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300"
+                        title="নিচে / পরে নিন"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicatePlan(idx)}
+                        className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                        title="ডুপ্লিকেট করুন"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleUpdatePlan(idx, { is_active: plan.is_active === false ? true : false })}
-                        className={`px-3 py-1 rounded-full text-[11px] font-bold border ${
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border ${
                           plan.is_active !== false
                             ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                             : 'bg-slate-800 text-slate-400 border-slate-700'
@@ -2362,26 +2815,63 @@ export default function SuperAdminPage() {
                     </label>
                   </div>
 
-                  <div className="text-xs">
-                    <label className="block text-slate-400 font-semibold mb-1">
-                      ফিচারসমূহ (প্রতি লাইনে ১টি ফিচার লিখুন):
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={(plan.features || []).join('\n')}
-                      onChange={(e) =>
-                        handleUpdatePlan(idx, {
-                          features: e.target.value
-                            .split('\n')
-                            .map((line) => line.trim())
-                            .filter(Boolean),
-                        })
-                      }
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200 leading-relaxed"
-                    />
+                  {/* Selected Features Preview & Expandable Checklist Toggle */}
+                  <div className="space-y-2.5 pt-2 border-t border-slate-800/80 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-slate-300 font-bold">
+                        ফিচারসমূহ ({(plan.features || []).length}টি যুক্ত):
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedFeatureCards((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                        }
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition-all ${
+                          isFeatureEditorOpen
+                            ? 'bg-purple-600/20 border-purple-500/50 text-purple-200'
+                            : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>
+                          {isFeatureEditorOpen
+                            ? 'ফিচার লিস্ট বন্ধ করুন'
+                            : 'টিক দিয়ে ফিচার সিলেক্ট / রিকমেন্ড দেখুন'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {!isFeatureEditorOpen && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(plan.features || []).length === 0 ? (
+                          <span className="text-[11px] text-slate-500">
+                            এখনো কোনো ফিচার যুক্ত করা হয়নি। উপরে ক্লিক করে ফিচার টিক দিন।
+                          </span>
+                        ) : (
+                          (plan.features || []).map((feat, fIdx) => (
+                            <span
+                              key={`${feat}_${fIdx}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-300"
+                            >
+                              <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                              <span>{feat}</span>
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    )}
+
+                    {isFeatureEditorOpen &&
+                      renderPlanFeatureSelector(
+                        plan,
+                        `card_${idx}`,
+                        (nextFeatures) => handleUpdatePlan(idx, { features: nextFeatures }),
+                        (tier) => handleUpdatePlan(idx, { recommended_tier: tier })
+                      )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -2919,6 +3409,264 @@ export default function SuperAdminPage() {
 
       </main>
       </div>
+
+      {/* Interactive New Package Builder Modal */}
+      {newPlanModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 max-w-4xl w-full shadow-2xl my-auto max-h-[92vh] overflow-y-auto space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h3 className="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                  <Package className="w-5 h-5 text-purple-400" />
+                  <span>নতুন সাবস্ক্রিপশন প্যাকেজ তৈরি করুন</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  প্ল্যানের ধরন বেছে নিন — রিকমেন্ডেড ফিচারসহ সব ফিচারের লিস্ট নিচে চলে আসবে, সেখান থেকে টিক দিয়ে প্ল্যানটি সাজান।
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNewPlanModalOpen(false)}
+                className="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Step 1: Plan Tier Preset */}
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-slate-300">
+                ১. প্ল্যানের ধরন ও রিকমেন্ডেশন টেমপ্লেট বেছে নিন:
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {(['free', 'starter', 'pro', 'enterprise'] as PlanTier[]).map((tier) => {
+                  const meta = PLAN_TIER_META[tier];
+                  const selected = inferPlanTier(newPlanDraft) === tier;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => {
+                        const preset = createDraftForTier(tier);
+                        setNewPlanDraft((prev) => ({
+                          ...preset,
+                          id: prev.id === 'custom_plan' || prev.id.startsWith('plan_') ? `plan_${tier}_${Date.now().toString().slice(-3)}` : prev.id,
+                          name: meta.shortLabel,
+                        }));
+                      }}
+                      className={`text-left p-3 rounded-2xl border transition-all ${
+                        selected
+                          ? 'bg-purple-500/15 border-purple-400 shadow-lg shadow-purple-950/30'
+                          : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold text-white">{meta.label}</span>
+                        {selected && <Check className="w-3.5 h-3.5 text-purple-300" />}
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-1 leading-snug">{meta.description}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Step 2: Plan Info & Quotas */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">প্যাকেজের নাম:</label>
+                <input
+                  type="text"
+                  value={newPlanDraft.name}
+                  onChange={(e) => setNewPlanDraft((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="যেমন: Starter Plus"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">প্যাকেজ ID (slug):</label>
+                <input
+                  type="text"
+                  value={newPlanDraft.id}
+                  onChange={(e) =>
+                    setNewPlanDraft((p) => ({
+                      ...p,
+                      id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''),
+                    }))
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">কোথায় বসাবেন (Order):</label>
+                <select
+                  value={newPlanInsertAt}
+                  onChange={(e) => setNewPlanInsertAt(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-purple-300 font-bold"
+                >
+                  <option value={0}>সবার শুরুতে (#1)</option>
+                  {plansList.map((existing, i) => (
+                    <option key={`${existing.id}_${i}`} value={i + 1}>
+                      #{i + 1} ({existing.name}) এর পরে
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-3">
+                <label className="block text-slate-400 font-semibold mb-1">সংক্ষিপ্ত ট্যাগলাইন:</label>
+                <input
+                  type="text"
+                  value={newPlanDraft.tagline}
+                  onChange={(e) => setNewPlanDraft((p) => ({ ...p, tagline: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">মাসিক মূল্য (৳, ফ্রি হলে 0):</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={newPlanDraft.monthly_price}
+                  onChange={(e) =>
+                    setNewPlanDraft((p) => ({ ...p, monthly_price: Math.max(0, Number(e.target.value) || 0) }))
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-emerald-400 font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">বাৎসরিক মূল্য (৳):</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={newPlanDraft.yearly_price}
+                  onChange={(e) =>
+                    setNewPlanDraft((p) => ({ ...p, yearly_price: Math.max(0, Number(e.target.value) || 0) }))
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-cyan-400 font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">বাটন টেক্সট (CTA):</label>
+                <input
+                  type="text"
+                  value={newPlanDraft.cta_text}
+                  onChange={(e) => setNewPlanDraft((p) => ({ ...p, cta_text: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">স্টোর লিমিট (999 = আনলিমিটেড):</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newPlanDraft.store_limit}
+                  onChange={(e) => {
+                    const nextVal = Math.max(1, Number(e.target.value) || 1);
+                    setNewPlanDraft((p) => ({
+                      ...p,
+                      ...syncDynamicFeatureOnLimitChange(p, { store_limit: nextVal }),
+                    }));
+                  }}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">ডিভাইস লিমিট (999 = আনলিমিটেড):</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newPlanDraft.device_limit}
+                  onChange={(e) => {
+                    const nextVal = Math.max(1, Number(e.target.value) || 1);
+                    setNewPlanDraft((p) => ({
+                      ...p,
+                      ...syncDynamicFeatureOnLimitChange(p, { device_limit: nextVal }),
+                    }));
+                  }}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">মাসিক অর্ডার লিমিট (0 = আনলিমিটেড):</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={newPlanDraft.monthly_tx_limit ?? 0}
+                  onChange={(e) => {
+                    const nextVal = Math.max(0, Number(e.target.value) || 0);
+                    setNewPlanDraft((p) => ({
+                      ...p,
+                      ...syncDynamicFeatureOnLimitChange(p, { monthly_tx_limit: nextVal }),
+                    }));
+                  }}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-amber-300 font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer text-slate-300 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={Boolean(newPlanDraft.popular)}
+                  onChange={(e) => setNewPlanDraft((p) => ({ ...p, popular: e.target.checked }))}
+                  className="rounded accent-emerald-500 w-4 h-4"
+                />
+                <span>Popular / হাইলাইট ব্যাজ দেখান</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer text-slate-300 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={newPlanDraft.is_active !== false}
+                  onChange={(e) => setNewPlanDraft((p) => ({ ...p, is_active: e.target.checked }))}
+                  className="rounded accent-emerald-500 w-4 h-4"
+                />
+                <span>তৈরির সাথে সাথে সক্রিয় থাকবে</span>
+              </label>
+            </div>
+
+            {/* Step 3: Interactive All-Features Checklist + Tier Recommendations */}
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-slate-300">
+                ২. সব ফিচার থেকে টিক দিয়ে প্ল্যানে যোগ করুন:
+              </div>
+              {renderPlanFeatureSelector(
+                newPlanDraft,
+                'new',
+                (nextFeatures) => setNewPlanDraft((p) => ({ ...p, features: nextFeatures })),
+                (tier) => setNewPlanDraft((p) => ({ ...p, recommended_tier: tier }))
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setNewPlanModalOpen(false)}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+              >
+                বাতিল করুন
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCreatePlanFromModal(false)}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold"
+              >
+                প্যাকেজ তালিকায় যোগ করুন
+              </button>
+              <button
+                type="button"
+                disabled={savingBranding}
+                onClick={() => handleCreatePlanFromModal(true)}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-950/40"
+              >
+                {savingBranding ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>তৈরি করে সাথে সাথে সেভ ও লাইভ করুন</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Subscription Plan Modify Modal */}
       {selectedMerchant && (

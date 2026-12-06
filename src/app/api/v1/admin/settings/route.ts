@@ -50,21 +50,27 @@ function sanitizeImageSlides(input: any): ImageBannerSlide[] | undefined {
 
 function sanitizePlans(input: any): PricingPlan[] | undefined {
   if (!Array.isArray(input)) return undefined;
+  const validTiers = ['free', 'starter', 'pro', 'enterprise'];
   const cleaned = input
     .filter((item) => item && typeof item === 'object')
-    .slice(0, 8)
+    .slice(0, 12)
     .map((item, idx) => {
       const rawId = String(item.id || `plan_${idx + 1}`)
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '');
       const features = Array.isArray(item.features)
-        ? item.features.map((f: any) => String(f || '').trim()).filter(Boolean).slice(0, 20)
+        ? item.features.map((f: any) => String(f || '').trim()).filter(Boolean).slice(0, 25)
         : String(item.features || '')
             .split('\n')
             .map((f) => f.trim())
             .filter(Boolean)
-            .slice(0, 20);
+            .slice(0, 25);
+
+      const recommendedTier =
+        typeof item.recommended_tier === 'string' && validTiers.includes(item.recommended_tier)
+          ? (item.recommended_tier as PricingPlan['recommended_tier'])
+          : undefined;
 
       return {
         id: rawId || `plan_${idx + 1}`,
@@ -75,6 +81,7 @@ function sanitizePlans(input: any): PricingPlan[] | undefined {
         store_limit: Math.max(1, Number(item.store_limit) || 1),
         device_limit: Math.max(1, Number(item.device_limit) || 1),
         monthly_tx_limit: Math.max(0, Number(item.monthly_tx_limit) || 0),
+        ...(recommendedTier ? { recommended_tier: recommendedTier } : {}),
         popular: Boolean(item.popular),
         cta_text: String(item.cta_text || 'প্ল্যান বেছে নিন').trim().slice(0, 60),
         features,
