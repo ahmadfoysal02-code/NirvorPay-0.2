@@ -7,6 +7,12 @@ import {
   ImageBannerSlide,
   PricingPlan,
   PlatformPaymentApiConfig,
+  SYSTEM_FEATURES,
+  SYSTEM_FEATURE_KEYS,
+  sanitizeFeatureKeys,
+  buildFeatureLabelsFromKeys,
+  inferLegacyFeatureKeys,
+  inferPlanTier,
 } from '@/lib/siteSettings';
 import { getAdminSessionFromRequest } from '@/lib/auth';
 
@@ -59,32 +65,51 @@ function sanitizePlans(input: any): PricingPlan[] | undefined {
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '');
-      const features = Array.isArray(item.features)
-        ? item.features.map((f: any) => String(f || '').trim()).filter(Boolean).slice(0, 25)
-        : String(item.features || '')
-            .split('\n')
-            .map((f) => f.trim())
-            .filter(Boolean)
-            .slice(0, 25);
 
       const recommendedTier =
         typeof item.recommended_tier === 'string' && validTiers.includes(item.recommended_tier)
           ? (item.recommended_tier as PricingPlan['recommended_tier'])
           : undefined;
 
+      const storeLimit = Math.max(1, Number(item.store_limit) || 1);
+      const deviceLimit = Math.max(1, Number(item.device_limit) || 1);
+      const monthlyTxLimit = Math.max(0, Number(item.monthly_tx_limit) || 0);
+      const monthlyPrice = Math.max(0, Number(item.monthly_price) || 0);
+      const name = String(item.name || 'Package').trim().slice(0, 60);
+      const planId = rawId || `plan_${idx + 1}`;
+
+      // Only accept valid feature_keys from the system registry; derive canonical display labels
+      const featureKeys = Array.isArray(item.feature_keys)
+        ? sanitizeFeatureKeys(item.feature_keys)
+        : inferLegacyFeatureKeys({
+            id: planId,
+            name,
+            monthly_price: monthlyPrice,
+            recommended_tier: recommendedTier,
+            features: Array.isArray(item.features) ? item.features : [],
+          });
+
+      const resolvedLabels = buildFeatureLabelsFromKeys(featureKeys, {
+        store_limit: storeLimit,
+        device_limit: deviceLimit,
+        monthly_tx_limit: monthlyTxLimit,
+      });
+
       return {
-        id: rawId || `plan_${idx + 1}`,
-        name: String(item.name || 'Package').trim().slice(0, 60),
+        id: planId,
+        name,
         tagline: String(item.tagline || '').trim().slice(0, 100),
-        monthly_price: Math.max(0, Number(item.monthly_price) || 0),
+        monthly_price: monthlyPrice,
         yearly_price: Math.max(0, Number(item.yearly_price) || 0),
-        store_limit: Math.max(1, Number(item.store_limit) || 1),
-        device_limit: Math.max(1, Number(item.device_limit) || 1),
-        monthly_tx_limit: Math.max(0, Number(item.monthly_tx_limit) || 0),
-        ...(recommendedTier ? { recommended_tier: recommendedTier } : {}),
+        store_limit: storeLimit,
+        device_limit: deviceLimit,
+        monthly_tx_limit: monthlyTxLimit,
+        recommended_tier: recommendedTier || inferPlanTier({ id: planId, name, monthly_price: monthlyPrice }),
+        feature_keys: featureKeys,
+        known_feature_keys: [...SYSTEM_FEATURE_KEYS],
         popular: Boolean(item.popular),
         cta_text: String(item.cta_text || 'প্ল্যান বেছে নিন').trim().slice(0, 60),
-        features,
+        features: resolvedLabels,
         is_active: item.is_active !== false,
       };
     })
@@ -116,6 +141,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       settings,
+      available_features: SYSTEM_FEATURES,
     });
   } catch (error: any) {
     return NextResponse.json(
@@ -191,6 +217,7 @@ export async function POST(req: NextRequest) {
       success: true,
       message: 'সুপার অ্যাডমিন সেটিংস সফলভাবে সেভ ও লাইভ করা হয়েছে।',
       settings: updated,
+      available_features: SYSTEM_FEATURES,
     });
   } catch (error: any) {
     return NextResponse.json(

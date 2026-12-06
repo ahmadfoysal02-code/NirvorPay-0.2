@@ -62,11 +62,16 @@ import {
   ImageBannerSlide,
   PricingPlan,
   PlanTier,
+  SystemFeatureItem,
+  SystemFeatureKey,
   PLAN_TIER_META,
-  PLAN_FEATURE_CATALOG,
+  SYSTEM_FEATURES,
+  SYSTEM_FEATURE_KEYS,
   inferPlanTier,
-  resolvePlanFeatureLabel,
-  getRecommendedFeatureLabelsForPlan,
+  resolveSystemFeatureLabel,
+  getRecommendedFeatureKeysForTier,
+  buildFeatureLabelsFromKeys,
+  normalizePlanFeatureConfig,
   PlatformPaymentApiConfig,
   defaultSiteSettings,
   defaultBannerSlides,
@@ -127,26 +132,12 @@ export default function SuperAdminPage() {
   const [brandSettings, setBrandSettings] = useState<SiteSettings>(defaultSiteSettings);
   const [savingBranding, setSavingBranding] = useState(false);
 
-  // Interactive Package Builder & Feature Selector State
+  // Interactive Package Builder & Real System Feature Selector State
+  const [availableFeatures, setAvailableFeatures] = useState<SystemFeatureItem[]>(SYSTEM_FEATURES);
   const [newPlanModalOpen, setNewPlanModalOpen] = useState(false);
   const [newPlanInsertAt, setNewPlanInsertAt] = useState<number>(0);
-  const [newPlanDraft, setNewPlanDraft] = useState<PricingPlan>({
-    id: 'custom_plan',
-    name: 'নতুন প্যাকেজ',
-    tagline: 'কাস্টম বিজনেস প্যাকেজ',
-    monthly_price: 499,
-    yearly_price: 4990,
-    store_limit: 1,
-    device_limit: 1,
-    monthly_tx_limit: 0,
-    recommended_tier: 'starter',
-    features: [],
-    popular: false,
-    cta_text: 'প্যাকেজটি নিন',
-    is_active: true,
-  });
+  const [newPlanDraft, setNewPlanDraft] = useState<PricingPlan>(defaultPricingPlans[1]);
   const [expandedFeatureCards, setExpandedFeatureCards] = useState<Record<number, boolean>>({});
-  const [customFeatureInputs, setCustomFeatureInputs] = useState<Record<string, string>>({});
 
   const fetchAdminData = async () => {
     try {
@@ -177,6 +168,9 @@ export default function SuperAdminPage() {
       const json = await res.json();
       if (json.success && json.settings) {
         setBrandSettings({ ...defaultSiteSettings, ...json.settings });
+      }
+      if (Array.isArray(json.available_features) && json.available_features.length > 0) {
+        setAvailableFeatures(json.available_features);
       }
     } catch (e) {
       console.error(e);
@@ -449,47 +443,48 @@ export default function SuperAdminPage() {
 
   const createDraftForTier = (tier: PlanTier = 'starter'): PricingPlan => {
     const meta = PLAN_TIER_META[tier];
-    const base: PricingPlan = {
-      id: `plan_${Date.now().toString().slice(-4)}`,
+    const featureKeys = getRecommendedFeatureKeysForTier(tier, availableFeatures);
+    const limits = {
+      store_limit: meta.defaultStoreLimit,
+      device_limit: meta.defaultDeviceLimit,
+      monthly_tx_limit: meta.defaultMonthlyTxLimit,
+    };
+    return {
+      id: `plan_${tier}_${Date.now().toString().slice(-4)}`,
       name: `${meta.shortLabel} Custom`,
       tagline: meta.description,
       monthly_price: meta.defaultMonthlyPrice,
       yearly_price: meta.defaultYearlyPrice,
-      store_limit: meta.defaultStoreLimit,
-      device_limit: meta.defaultDeviceLimit,
-      monthly_tx_limit: meta.defaultMonthlyTxLimit,
+      ...limits,
       recommended_tier: tier,
-      features: [],
+      feature_keys: featureKeys,
+      known_feature_keys: availableFeatures.map((f) => f.key),
+      features: buildFeatureLabelsFromKeys(featureKeys, limits, availableFeatures),
       popular: tier === 'pro',
       cta_text: tier === 'free' ? 'ফ্রি শুরু করুন' : 'প্যাকেজটি নিন',
       is_active: true,
     };
-    base.features = getRecommendedFeatureLabelsForPlan(base, tier);
-    return base;
   };
 
   const handleOpenNewPlanBuilder = () => {
     setNewPlanDraft(createDraftForTier('starter'));
     setNewPlanInsertAt(plansList.length);
-    setCustomFeatureInputs((prev) => ({ ...prev, new: '' }));
     setNewPlanModalOpen(true);
   };
 
-  const syncDynamicFeatureOnLimitChange = (
+  const rebuildFeaturesOnPatch = (
     oldPlan: PricingPlan,
     patch: Partial<PricingPlan>
-  ): Partial<PricingPlan> => {
-    const merged: PricingPlan = { ...oldPlan, ...patch };
-    let nextFeatures = [...(oldPlan.features || [])];
-    for (const item of PLAN_FEATURE_CATALOG) {
-      if (!item.dynamicType) continue;
-      const oldLabel = resolvePlanFeatureLabel(item, oldPlan);
-      const newLabel = resolvePlanFeatureLabel(item, merged);
-      if (oldLabel !== newLabel && nextFeatures.includes(oldLabel)) {
-        nextFeatures = nextFeatures.map((f) => (f === oldLabel ? newLabel : f));
-      }
-    }
-    return { ...patch, features: nextFeatures };
+  ): PricingPlan => {
+    const normalizedOld = normalizePlanFeatureConfig(oldPlan);
+    const merged: PricingPlan = { ...normalizedOld, ...patch };
+    const nextKeys = (merged.feature_keys || normalizedOld.feature_keys) as SystemFeatureKey[];
+    return {
+      ...merged,
+      feature_keys: nextKeys,
+      known_feature_keys: availableFeatures.map((f) => f.key),
+      features: buildFeatureLabelsFromKeys(nextKeys, merged, availableFeatures),
+    };
   };
 
   const handleCreatePlanFromModal = async (saveImmediately: boolean) => {
@@ -497,16 +492,14 @@ export default function SuperAdminPage() {
       newPlanDraft.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') ||
       `plan_${Date.now().toString().slice(-4)}`;
     const cleanName = newPlanDraft.name.trim() || 'নতুন প্যাকেজ';
-    const created: PricingPlan = {
-      ...newPlanDraft,
+    const finalized = rebuildFeaturesOnPatch(newPlanDraft, {
       id: plansList.some((p) => p.id === cleanId) ? `${cleanId}_${Date.now().toString().slice(-3)}` : cleanId,
       name: cleanName,
-      features: (newPlanDraft.features || []).filter(Boolean),
-    };
+    });
 
     const nextPlans = [...plansList];
     const insertIdx = Math.max(0, Math.min(newPlanInsertAt, nextPlans.length));
-    nextPlans.splice(insertIdx, 0, created);
+    nextPlans.splice(insertIdx, 0, finalized);
 
     setBrandSettings((prev) => ({
       ...prev,
@@ -520,7 +513,7 @@ export default function SuperAdminPage() {
     } else {
       setToastMsg({
         type: 'success',
-        text: `"${created.name}" #${insertIdx + 1} নম্বরে যোগ হয়েছে। লাইভ করতে 'প্যাকেজ সেভ ও লাইভ করুন' চাপুন।`,
+        text: `"${finalized.name}" #${insertIdx + 1} নম্বরে যোগ হয়েছে। লাইভ করতে 'প্যাকেজ সেভ ও লাইভ করুন' চাপুন।`,
       });
     }
   };
@@ -530,11 +523,7 @@ export default function SuperAdminPage() {
       const next = [...(prev.pricing_plans || defaultPricingPlans)];
       const current = next[index];
       if (!current) return prev;
-      const syncedPatch =
-        'store_limit' in patch || 'device_limit' in patch || 'monthly_tx_limit' in patch
-          ? syncDynamicFeatureOnLimitChange(current, patch)
-          : patch;
-      next[index] = { ...current, ...syncedPatch };
+      next[index] = rebuildFeaturesOnPatch(current, patch);
       return { ...prev, pricing_plans: next };
     });
   };
@@ -570,13 +559,12 @@ export default function SuperAdminPage() {
   const handleDuplicatePlan = (index: number) => {
     const source = plansList[index];
     if (!source) return;
-    const copy: PricingPlan = {
+    const copy = normalizePlanFeatureConfig({
       ...source,
       id: `${source.id}_copy_${Date.now().toString().slice(-3)}`,
       name: `${source.name} Copy`,
       popular: false,
-      features: [...(source.features || [])],
-    };
+    });
     const nextPlans = [...plansList];
     nextPlans.splice(index + 1, 0, copy);
     setBrandSettings((prev) => ({
@@ -610,6 +598,9 @@ export default function SuperAdminPage() {
       const json = await res.json();
       if (json.success) {
         setBrandSettings((prev) => ({ ...prev, ...json.settings }));
+        if (Array.isArray(json.available_features) && json.available_features.length > 0) {
+          setAvailableFeatures(json.available_features);
+        }
         setToastMsg({ type: 'success', text: 'সাইটের প্যাকেজ তালিকা ও ক্রম সফলভাবে সেভ ও লাইভ করা হয়েছে!' });
         window.dispatchEvent(new CustomEvent('brand-settings-changed', { detail: json.settings }));
       } else {
@@ -622,59 +613,50 @@ export default function SuperAdminPage() {
     }
   };
 
-  const toggleFeatureInList = (features: string[], label: string): string[] => {
-    if (features.includes(label)) {
-      return features.filter((f) => f !== label);
-    }
-    return [...features, label];
-  };
-
   const renderPlanFeatureSelector = (
     plan: PricingPlan,
-    inputKey: string,
-    onChangeFeatures: (nextFeatures: string[]) => void,
+    onChangeFeatureKeys: (nextKeys: SystemFeatureKey[]) => void,
     onChangeTier: (tier: PlanTier) => void
   ) => {
-    const activeTier = inferPlanTier(plan);
-    const currentFeatures = plan.features || [];
-    const catalogResolvedLabels = PLAN_FEATURE_CATALOG.map((item) => ({
-      item,
-      resolvedLabel: resolvePlanFeatureLabel(item, plan),
-    }));
-    const catalogLabelSet = new Set(catalogResolvedLabels.map((c) => c.resolvedLabel));
-    const customOnlyFeatures = currentFeatures.filter((f) => !catalogLabelSet.has(f));
+    const normalized = normalizePlanFeatureConfig(plan);
+    const activeTier = inferPlanTier(normalized);
+    const currentKeys = normalized.feature_keys;
+    const knownKeySet = new Set<string>(
+      Array.isArray(plan.known_feature_keys) ? plan.known_feature_keys : SYSTEM_FEATURE_KEYS
+    );
 
-    const categories: Array<{ id: 'capacity' | 'payment' | 'automation' | 'support'; title: string }> = [
-      { id: 'capacity', title: 'স্টোর, ডিভাইস ও অর্ডার লিমিট' },
-      { id: 'payment', title: 'পেমেন্ট মেথড ও চার্জ' },
-      { id: 'automation', title: 'অটোমেশন, API ও কাস্টমাইজেশন' },
-      { id: 'support', title: 'সাপোর্ট ও নির্ভরযোগ্যতা' },
-    ];
-
-    const draftCustom = customFeatureInputs[inputKey] || '';
-
-    const handleAddCustomFeature = () => {
-      const trimmed = draftCustom.trim();
-      if (!trimmed) return;
-      if (!currentFeatures.includes(trimmed)) {
-        onChangeFeatures([...currentFeatures, trimmed]);
+    const categoryOrder: Array<{ id: SystemFeatureItem['category']; title: string }> = [];
+    const seenCat = new Set<string>();
+    for (const item of availableFeatures) {
+      if (!seenCat.has(item.category)) {
+        seenCat.add(item.category);
+        categoryOrder.push({ id: item.category, title: item.categoryLabel });
       }
-      setCustomFeatureInputs((prev) => ({ ...prev, [inputKey]: '' }));
+    }
+
+    const handleToggleKey = (key: SystemFeatureKey) => {
+      if (currentKeys.includes(key)) {
+        onChangeFeatureKeys(currentKeys.filter((k) => k !== key));
+      } else {
+        const nextSet = new Set<SystemFeatureKey>([...currentKeys, key]);
+        onChangeFeatureKeys(availableFeatures.map((f) => f.key).filter((k) => nextSet.has(k)));
+      }
     };
 
     const handleApplyRecommended = () => {
-      const recommended = getRecommendedFeatureLabelsForPlan(plan, activeTier);
-      const merged = Array.from(new Set([...recommended, ...customOnlyFeatures]));
-      onChangeFeatures(merged);
+      onChangeFeatureKeys(getRecommendedFeatureKeysForTier(activeTier, availableFeatures));
     };
 
     const handleSelectAllCatalog = () => {
-      const allLabels = catalogResolvedLabels.map((c) => c.resolvedLabel);
-      onChangeFeatures(Array.from(new Set([...allLabels, ...customOnlyFeatures])));
+      onChangeFeatureKeys(availableFeatures.map((f) => f.key));
     };
 
     return (
       <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-2 text-[11px] text-emerald-300 leading-relaxed">
+          শুধুমাত্র সিস্টেমে থাকা কার্যকরী (Real &amp; Enforced) ফিচারগুলোই এখানে দেখানো হচ্ছে। ভবিষ্যতে নতুন কোনো ফিচার আপডেট এলে তা স্বয়ংক্রিয়ভাবে এই তালিকায় যুক্ত হয়ে যাবে।
+        </div>
+
         {/* Tier Recommender Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800/80 pb-3">
           <div>
@@ -683,7 +665,7 @@ export default function SuperAdminPage() {
               <span>প্ল্যানের ধরন অনুযায়ী রিকমেন্ডেড ফিচার:</span>
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              যেই ধরনের প্ল্যান বানাচ্ছেন সেটি বেছে নিন — <span className="text-amber-300 font-semibold">★ রিকমেন্ডেড</span> ব্যাজ দেখে টিক দিন অথবা ১ ক্লিকে সব সিলেক্ট করুন।
+              প্ল্যানের ধরন বেছে নিন — <span className="text-amber-300 font-semibold">★ রিকমেন্ডেড</span> ব্যাজ দেখে টিক দিলে মার্চেন্ট ড্যাশবোর্ড ও চেকআউটে ওই সুবিধাটি চালু/বন্ধ হবে।
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -724,30 +706,32 @@ export default function SuperAdminPage() {
             </button>
             <button
               type="button"
-              onClick={() => onChangeFeatures([])}
+              onClick={() => onChangeFeatureKeys([])}
               className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-800 text-slate-400 hover:text-rose-300 text-[11px] font-semibold"
             >
               সব আনচেক করুন
             </button>
           </div>
           <span className="text-[11px] font-bold text-emerald-400">
-            সিলেক্টেড: {currentFeatures.length}টি ফিচার
+            সক্রিয় ফিচার: {currentKeys.length}/{availableFeatures.length}টি
           </span>
         </div>
 
-        {/* Categorized Checkboxes */}
+        {/* Categorized Real Feature Checkboxes */}
         <div className="space-y-3">
-          {categories.map((cat) => {
-            const items = catalogResolvedLabels.filter((entry) => entry.item.category === cat.id);
+          {categoryOrder.map((cat) => {
+            const items = availableFeatures.filter((entry) => entry.category === cat.id);
             return (
               <div key={cat.id} className="space-y-1.5">
                 <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide">
                   {cat.title}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {items.map(({ item, resolvedLabel }) => {
-                    const checked = currentFeatures.includes(resolvedLabel);
+                  {items.map((item) => {
+                    const resolvedLabel = resolveSystemFeatureLabel(item, normalized);
+                    const checked = currentKeys.includes(item.key);
                     const isRecommended = item.recommendedFor.includes(activeTier);
+                    const isNewUpdate = Array.isArray(plan.known_feature_keys) && !knownKeySet.has(item.key);
                     return (
                       <label
                         key={item.key}
@@ -762,18 +746,26 @@ export default function SuperAdminPage() {
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={() =>
-                            onChangeFeatures(toggleFeatureInList(currentFeatures, resolvedLabel))
-                          }
+                          onChange={() => handleToggleKey(item.key)}
                           className="mt-0.5 rounded accent-emerald-500 w-4 h-4 shrink-0"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold leading-snug">{resolvedLabel}</div>
-                          {isRecommended && (
-                            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">
-                              ★ {PLAN_TIER_META[activeTier].shortLabel} রিকমেন্ডেড
-                            </span>
-                          )}
+                          <div className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                            {item.description}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1 mt-1">
+                            {isRecommended && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">
+                                ★ {PLAN_TIER_META[activeTier].shortLabel} রিকমেন্ডেড
+                              </span>
+                            )}
+                            {isNewUpdate && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-bold">
+                                নতুন আপডেট
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </label>
                     );
@@ -782,58 +774,6 @@ export default function SuperAdminPage() {
               </div>
             );
           })}
-        </div>
-
-        {/* Custom Features Chips + Adder */}
-        <div className="pt-2 border-t border-slate-800/80 space-y-2">
-          <div className="text-[11px] font-bold text-slate-400">
-            নিজস্ব কাস্টম ফিচার যোগ করুন (ঐচ্ছিক):
-          </div>
-          {customOnlyFeatures.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {customOnlyFeatures.map((feat, fIdx) => (
-                <span
-                  key={`${feat}_${fIdx}`}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-200"
-                >
-                  <span>{feat}</span>
-                  <button
-                    type="button"
-                    onClick={() => onChangeFeatures(currentFeatures.filter((f) => f !== feat))}
-                    className="text-slate-400 hover:text-rose-400 font-bold"
-                    title="সরান"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={draftCustom}
-              onChange={(e) =>
-                setCustomFeatureInputs((prev) => ({ ...prev, [inputKey]: e.target.value }))
-              }
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddCustomFeature();
-                }
-              }}
-              placeholder="যেমন: কাস্টম ইন্টিগ্রেশন বা ফ্রি সেটআপ..."
-              className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
-            />
-            <button
-              type="button"
-              onClick={handleAddCustomFeature}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1 shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>যোগ দিন</span>
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -2864,8 +2804,7 @@ export default function SuperAdminPage() {
                     {isFeatureEditorOpen &&
                       renderPlanFeatureSelector(
                         plan,
-                        `card_${idx}`,
-                        (nextFeatures) => handleUpdatePlan(idx, { features: nextFeatures }),
+                        (nextKeys) => handleUpdatePlan(idx, { feature_keys: nextKeys }),
                         (tier) => handleUpdatePlan(idx, { recommended_tier: tier })
                       )}
                   </div>
@@ -3562,10 +3501,7 @@ export default function SuperAdminPage() {
                   value={newPlanDraft.store_limit}
                   onChange={(e) => {
                     const nextVal = Math.max(1, Number(e.target.value) || 1);
-                    setNewPlanDraft((p) => ({
-                      ...p,
-                      ...syncDynamicFeatureOnLimitChange(p, { store_limit: nextVal }),
-                    }));
+                    setNewPlanDraft((p) => rebuildFeaturesOnPatch(p, { store_limit: nextVal }));
                   }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
                 />
@@ -3578,10 +3514,7 @@ export default function SuperAdminPage() {
                   value={newPlanDraft.device_limit}
                   onChange={(e) => {
                     const nextVal = Math.max(1, Number(e.target.value) || 1);
-                    setNewPlanDraft((p) => ({
-                      ...p,
-                      ...syncDynamicFeatureOnLimitChange(p, { device_limit: nextVal }),
-                    }));
+                    setNewPlanDraft((p) => rebuildFeaturesOnPatch(p, { device_limit: nextVal }));
                   }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
                 />
@@ -3594,10 +3527,7 @@ export default function SuperAdminPage() {
                   value={newPlanDraft.monthly_tx_limit ?? 0}
                   onChange={(e) => {
                     const nextVal = Math.max(0, Number(e.target.value) || 0);
-                    setNewPlanDraft((p) => ({
-                      ...p,
-                      ...syncDynamicFeatureOnLimitChange(p, { monthly_tx_limit: nextVal }),
-                    }));
+                    setNewPlanDraft((p) => rebuildFeaturesOnPatch(p, { monthly_tx_limit: nextVal }));
                   }}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-amber-300 font-bold"
                 />
@@ -3632,8 +3562,7 @@ export default function SuperAdminPage() {
               </div>
               {renderPlanFeatureSelector(
                 newPlanDraft,
-                'new',
-                (nextFeatures) => setNewPlanDraft((p) => ({ ...p, features: nextFeatures })),
+                (nextKeys) => setNewPlanDraft((p) => rebuildFeaturesOnPatch(p, { feature_keys: nextKeys })),
                 (tier) => setNewPlanDraft((p) => ({ ...p, recommended_tier: tier }))
               )}
             </div>

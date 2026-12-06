@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMerchantByIdAsync, getMerchantSubscription } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
-import { getSiteSettings, PricingPlan } from '@/lib/siteSettings';
+import { getSiteSettings, PricingPlan, SYSTEM_FEATURES } from '@/lib/siteSettings';
+import { getMerchantEffectivePlanLimitsAsync } from '@/lib/subscriptionLimits';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
@@ -71,9 +72,13 @@ export async function GET(req: NextRequest) {
       settings.platform_payment_api?.secret_key?.trim()
     );
 
+    const effectiveLimits = await getMerchantEffectivePlanLimitsAsync(merchantId);
+
     return NextResponse.json({
       success: true,
       subscription: sub,
+      feature_keys: effectiveLimits.feature_keys,
+      available_features: SYSTEM_FEATURES,
       merchant: merchant ? { name: merchant.name, email: merchant.email, phone: merchant.phone } : null,
       plans: plansMap,
       plans_list: activePlans,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getBrandByAppIdAsync, createPaymentRequestAsync } from '@/lib/db';
-import { checkMonthlyTxLimitForMerchant } from '@/lib/subscriptionLimits';
+import { checkMonthlyTxLimitForMerchant, checkFeatureAccessForMerchant } from '@/lib/subscriptionLimits';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,6 +23,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (brand.merchant_id) {
+      const apiAccess = await checkFeatureAccessForMerchant(brand.merchant_id, 'rest_api_access');
+      if (!apiAccess.allowed) {
+        return NextResponse.json(
+          { success: false, message: apiAccess.message || 'REST API access is disabled on your current plan.' },
+          { status: 403 }
+        );
+      }
+
       const txCheck = await checkMonthlyTxLimitForMerchant(brand.merchant_id);
       if (!txCheck.allowed) {
         return NextResponse.json(

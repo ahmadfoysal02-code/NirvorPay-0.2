@@ -36,6 +36,10 @@ export default function BrandsPage() {
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [planFeatureKeys, setPlanFeatureKeys] = useState<string[] | null>(null);
+  const [planNameLabel, setPlanNameLabel] = useState<string>('');
+
+  const hasFeature = (key: string) => planFeatureKeys === null || planFeatureKeys.includes(key);
 
   // Modal State for New Brand
   const [showNewBrandModal, setShowNewBrandModal] = useState(false);
@@ -121,6 +125,16 @@ export default function BrandsPage() {
 
   useEffect(() => {
     loadBrands();
+    authFetch('/api/v1/subscription')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && Array.isArray(d.feature_keys)) {
+          setPlanFeatureKeys(d.feature_keys);
+          const pName = d.plans?.[d.subscription?.plan]?.name || d.subscription?.plan || '';
+          setPlanNameLabel(pName);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleSelectBrand = (brand: Brand & { order_count?: number; total_volume?: number }) => {
@@ -542,8 +556,16 @@ export default function BrandsPage() {
                       )}
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-900 text-sm">
-                        চেকআউট প্রোফাইল পিক / স্টোর লোগো
+                      <h4 className="font-bold text-slate-900 text-sm flex flex-wrap items-center gap-2">
+                        <span>চেকআউট প্রোফাইল পিক / স্টোর লোগো ও সাপোর্ট</span>
+                        {!hasFeature('custom_checkout_branding') && (
+                          <Link
+                            href="/dashboard/billing"
+                            className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold hover:bg-amber-200"
+                          >
+                            {planNameLabel ? `${planNameLabel} প্ল্যানে লকড — আপগ্রেড করুন` : 'আপগ্রেড প্রয়োজন'}
+                          </Link>
+                        )}
                       </h4>
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         কাস্টমার পেমেন্ট পেজে ঢুকলে এই নাম ও প্রোফাইল ছবিটি দেখাবে (সর্বোচ্চ ১MB)
@@ -728,7 +750,17 @@ export default function BrandsPage() {
 
                   {/* Rocket */}
                   <div className="bg-purple-50/50 p-4 rounded-2xl border border-purple-200 space-y-2">
-                    <span className="font-bold text-xs text-purple-700 uppercase block">Rocket নম্বর</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-xs text-purple-700 uppercase block">Rocket নম্বর</span>
+                      {!hasFeature('rocket_upay') && (
+                        <Link
+                          href="/dashboard/billing"
+                          className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold"
+                        >
+                          লকড • আপগ্রেড করুন
+                        </Link>
+                      )}
+                    </div>
                     <input
                       type="text"
                       value={rocketNumber}
@@ -892,9 +924,17 @@ export default function BrandsPage() {
 
               {/* Redirect & Webhook URLs */}
               <div className="pt-2 border-t border-slate-200 space-y-4">
-                <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <h3 className="font-bold text-slate-900 text-base flex flex-wrap items-center gap-2">
                   <LinkIcon className="w-5 h-5 text-emerald-600" />
                   <span>ওয়েবহুক ও রিডাইরেক্ট লিংক (এই ওয়েবসাইটের জন্য)</span>
+                  {!hasFeature('realtime_webhook') && (
+                    <Link
+                      href="/dashboard/billing"
+                      className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold"
+                    >
+                      Webhook আপনার প্ল্যানে লকড • আপগ্রেড করুন
+                    </Link>
+                  )}
                 </h3>
 
                 <div>

@@ -1633,22 +1633,36 @@ export async function verifyPaymentWithTrxIdAsync(
   let webhookDelivered = false;
   let webhookResponse = '';
   if (currentBrand?.webhook_url && currentBrand.secret_key) {
-    const webhookPayload = {
-      event: 'payment.completed' as const,
-      payment_id: payment.id,
-      order_id: payment.order_id,
-      amount: requiredAmount,
-      currency: payment.currency || 'BDT',
-      trx_id: cleanTrx,
-      payment_method: payment.payment_method || matchedSms.provider,
-      customer_phone: matchedSms.customer_phone || payment.customer_phone,
-      paid_at: paidAt,
-      brand_id: payment.brand_id,
-    };
+    let allowWebhook = true;
+    if (currentBrand.merchant_id) {
+      try {
+        const { checkFeatureAccessForMerchant } = await import('./subscriptionLimits');
+        const whAccess = await checkFeatureAccessForMerchant(currentBrand.merchant_id, 'realtime_webhook');
+        allowWebhook = whAccess.allowed;
+        if (!allowWebhook) {
+          webhookResponse = whAccess.message || 'Skipped: realtime_webhook disabled on plan';
+        }
+      } catch {}
+    }
 
-    const whRes = await dispatchWebhook(currentBrand.webhook_url, currentBrand.secret_key, webhookPayload);
-    webhookDelivered = whRes.success;
-    webhookResponse = whRes.response || '';
+    if (allowWebhook) {
+      const webhookPayload = {
+        event: 'payment.completed' as const,
+        payment_id: payment.id,
+        order_id: payment.order_id,
+        amount: requiredAmount,
+        currency: payment.currency || 'BDT',
+        trx_id: cleanTrx,
+        payment_method: payment.payment_method || matchedSms.provider,
+        customer_phone: matchedSms.customer_phone || payment.customer_phone,
+        paid_at: paidAt,
+        brand_id: payment.brand_id,
+      };
+
+      const whRes = await dispatchWebhook(currentBrand.webhook_url, currentBrand.secret_key, webhookPayload);
+      webhookDelivered = whRes.success;
+      webhookResponse = whRes.response || '';
+    }
   }
 
   await syncPaymentVerifiedToSupabase(payment.id, 'COMPLETED', cleanTrx, paidAt, {
@@ -1823,20 +1837,34 @@ export async function manualVerifyPaymentAsync(
   let webhookDelivered = false;
   let webhookResponse = '';
   if (brand?.webhook_url && brand.secret_key) {
-    const whRes = await dispatchWebhook(brand.webhook_url, brand.secret_key, {
-      event: 'payment.completed',
-      payment_id: payment.id,
-      order_id: payment.order_id,
-      amount: Number(payment.amount),
-      currency: payment.currency || 'BDT',
-      trx_id: cleanTrx,
-      payment_method: payment.payment_method || 'manual',
-      customer_phone: payment.customer_phone,
-      paid_at: paidAt,
-      brand_id: payment.brand_id,
-    });
-    webhookDelivered = whRes.success;
-    webhookResponse = whRes.response || '';
+    let allowWebhook = true;
+    if (brand.merchant_id) {
+      try {
+        const { checkFeatureAccessForMerchant } = await import('./subscriptionLimits');
+        const whAccess = await checkFeatureAccessForMerchant(brand.merchant_id, 'realtime_webhook');
+        allowWebhook = whAccess.allowed;
+        if (!allowWebhook) {
+          webhookResponse = whAccess.message || 'Skipped: realtime_webhook disabled on plan';
+        }
+      } catch {}
+    }
+
+    if (allowWebhook) {
+      const whRes = await dispatchWebhook(brand.webhook_url, brand.secret_key, {
+        event: 'payment.completed',
+        payment_id: payment.id,
+        order_id: payment.order_id,
+        amount: Number(payment.amount),
+        currency: payment.currency || 'BDT',
+        trx_id: cleanTrx,
+        payment_method: payment.payment_method || 'manual',
+        customer_phone: payment.customer_phone,
+        paid_at: paidAt,
+        brand_id: payment.brand_id,
+      });
+      webhookDelivered = whRes.success;
+      webhookResponse = whRes.response || '';
+    }
   }
 
   await syncPaymentVerifiedToSupabase(payment.id, 'COMPLETED', cleanTrx, paidAt, {

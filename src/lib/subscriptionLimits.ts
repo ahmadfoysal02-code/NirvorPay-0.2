@@ -1,4 +1,11 @@
-import { getSiteSettings, PricingPlan, defaultPricingPlans } from '@/lib/siteSettings';
+import {
+  getSiteSettings,
+  PricingPlan,
+  defaultPricingPlans,
+  SystemFeatureKey,
+  SYSTEM_FEATURES,
+  normalizePlanFeatureConfig,
+} from '@/lib/siteSettings';
 import { getBrandsAsync, getDevicesAsync, getMerchantByIdAsync, getMerchantSubscription } from '@/lib/db';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -9,6 +16,7 @@ export interface EffectivePlanLimits {
   store_limit: number;
   device_limit: number;
   monthly_tx_limit: number; // 0 = unlimited
+  feature_keys: SystemFeatureKey[];
 }
 
 export async function getMerchantEffectivePlanLimitsAsync(
@@ -46,21 +54,25 @@ export async function getMerchantEffectivePlanLimitsAsync(
 
   // Expired accounts fall back to Free limits
   if (status === 'expired') {
-    const freePlan = allPlans.find((p) => p.id.toLowerCase() === 'free');
+    const freePlan = normalizePlanFeatureConfig(
+      allPlans.find((p) => p.id.toLowerCase() === 'free') || defaultPricingPlans[0]
+    );
     return {
       planId: 'free',
-      planName: freePlan?.name || 'Free',
+      planName: freePlan.name || 'Free',
       status,
-      store_limit: freePlan?.store_limit ?? 1,
-      device_limit: freePlan?.device_limit ?? 1,
-      monthly_tx_limit: freePlan?.monthly_tx_limit ?? 50,
+      store_limit: freePlan.store_limit ?? 1,
+      device_limit: freePlan.device_limit ?? 1,
+      monthly_tx_limit: freePlan.monthly_tx_limit ?? 50,
+      feature_keys: freePlan.feature_keys,
     };
   }
 
-  const matched =
+  const matched = normalizePlanFeatureConfig(
     allPlans.find((p) => p.id.toLowerCase() === planId) ||
-    allPlans.find((p) => p.id.toLowerCase() === 'starter') ||
-    defaultPricingPlans[0];
+      allPlans.find((p) => p.id.toLowerCase() === 'starter') ||
+      defaultPricingPlans[0]
+  );
 
   return {
     planId: matched.id,
@@ -69,6 +81,28 @@ export async function getMerchantEffectivePlanLimitsAsync(
     store_limit: Number(matched.store_limit || 1),
     device_limit: Number(matched.device_limit || 1),
     monthly_tx_limit: Number(matched.monthly_tx_limit || 0),
+    feature_keys: matched.feature_keys,
+  };
+}
+
+export async function checkFeatureAccessForMerchant(
+  merchantId: string,
+  featureKey: SystemFeatureKey
+): Promise<{ allowed: boolean; planName: string; message?: string }> {
+  if (!merchantId) {
+    return { allowed: true, planName: '' };
+  }
+  const limits = await getMerchantEffectivePlanLimitsAsync(merchantId);
+  const allowed = limits.feature_keys.includes(featureKey);
+  if (allowed) {
+    return { allowed: true, planName: limits.planName };
+  }
+  const featureMeta = SYSTEM_FEATURES.find((f) => f.key === featureKey);
+  const label = featureMeta?.label || featureKey;
+  return {
+    allowed: false,
+    planName: limits.planName,
+    message: `আপনার "${limits.planName}" প্ল্যানে "${label}" সুবিধা চালু নেই। ব্যবহার করতে সাবস্ক্রিপশন ও বিলিং পেজ থেকে প্যাকেজ আপগ্রেড করুন।`,
   };
 }
 

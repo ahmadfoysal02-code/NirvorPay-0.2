@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTransactionsAsync, manualVerifyPaymentAsync, getDashboardMetricsAsync, getPaymentRequestAsync } from '@/lib/db';
 import { getSessionFromRequest } from '@/lib/auth';
+import { checkFeatureAccessForMerchant } from '@/lib/subscriptionLimits';
 
 export async function GET(req: NextRequest) {
   const session = getSessionFromRequest(req);
@@ -36,6 +37,14 @@ export async function POST(req: NextRequest) {
     const session = getSessionFromRequest(req);
     if (!session) {
       return NextResponse.json({ success: false, message: 'লগইন আবশ্যক।' }, { status: 401 });
+    }
+
+    const featureCheck = await checkFeatureAccessForMerchant(session.merchantId, 'manual_trx_approval');
+    if (!featureCheck.allowed) {
+      return NextResponse.json(
+        { success: false, message: featureCheck.message || 'আপনার প্ল্যানে ম্যানুয়াল অ্যাপ্রুভাল চালু নেই।' },
+        { status: 403 }
+      );
     }
 
     const body = await req.json();

@@ -3,6 +3,8 @@ import path from 'path';
 import { supabase, isSupabaseConfigured } from './supabase';
 import {
   SiteSettings,
+  SYSTEM_FEATURES,
+  normalizePlanFeatureConfig,
   defaultSiteSettings,
   defaultBannerSlides,
   defaultImageBannerSlides,
@@ -19,6 +21,11 @@ let lastLoadedAt = 0;
 
 function mergeWithDefaults(partial?: Partial<SiteSettings> | null): SiteSettings {
   if (!partial) return defaultSiteSettings;
+  const rawPlans =
+    Array.isArray(partial.pricing_plans) && partial.pricing_plans.length > 0
+      ? partial.pricing_plans
+      : defaultPricingPlans;
+
   return {
     ...defaultSiteSettings,
     ...partial,
@@ -28,10 +35,7 @@ function mergeWithDefaults(partial?: Partial<SiteSettings> | null): SiteSettings
     image_banner_slides: Array.isArray(partial.image_banner_slides)
       ? partial.image_banner_slides
       : defaultImageBannerSlides,
-    pricing_plans:
-      Array.isArray(partial.pricing_plans) && partial.pricing_plans.length > 0
-        ? partial.pricing_plans
-        : defaultPricingPlans,
+    pricing_plans: rawPlans.map((plan) => normalizePlanFeatureConfig(plan)),
     platform_payment_api: {
       ...defaultPlatformPaymentApi,
       ...(partial.platform_payment_api || {}),
@@ -49,6 +53,7 @@ export function sanitizePublicSiteSettings(settings: SiteSettings) {
   return {
     ...rest,
     platform_gateway_enabled: gatewayConfigured,
+    available_features: SYSTEM_FEATURES,
   };
 }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPaymentRequestAsync, updatePaymentMethodSelectionAsync } from '@/lib/db';
 import { getBrandCheckoutProfile } from '@/lib/brandProfiles';
+import { getMerchantEffectivePlanLimitsAsync } from '@/lib/subscriptionLimits';
 import { PaymentMethodType } from '@/lib/types';
 
 export async function GET(
@@ -13,27 +14,36 @@ export async function GET(
       return NextResponse.json({ success: false, message: 'Payment request not found' }, { status: 404 });
     }
 
-    const profile = payment.brand_id
-      ? await getBrandCheckoutProfile(payment.brand_id)
-      : {};
+    const [profile, effectivePlan] = await Promise.all([
+      payment.brand_id ? getBrandCheckoutProfile(payment.brand_id) : Promise.resolve({} as any),
+      payment.brand?.merchant_id
+        ? getMerchantEffectivePlanLimitsAsync(payment.brand.merchant_id)
+        : Promise.resolve(null),
+    ]);
 
-    // Mask secret keys from brand before returning to checkout client
+    const featureSet = new Set(effectivePlan?.feature_keys || ['bkash_nagad_auto', 'rocket_upay', 'qr_code_payment', 'custom_checkout_branding']);
+    const allowBkashNagad = !effectivePlan || featureSet.has('bkash_nagad_auto');
+    const allowRocketUpay = !effectivePlan || featureSet.has('rocket_upay');
+    const allowQr = !effectivePlan || featureSet.has('qr_code_payment');
+    const allowBranding = !effectivePlan || featureSet.has('custom_checkout_branding');
+
+    // Mask secret keys and enforce active plan feature flags before returning to checkout client
     const safeBrand = payment.brand ? {
       name: payment.brand.name,
-      bkash_number: payment.brand.bkash_number,
+      bkash_number: allowBkashNagad ? payment.brand.bkash_number : '',
       bkash_type: payment.brand.bkash_type,
-      nagad_number: payment.brand.nagad_number,
+      nagad_number: allowBkashNagad ? payment.brand.nagad_number : '',
       nagad_type: payment.brand.nagad_type,
-      rocket_number: payment.brand.rocket_number,
-      upay_number: payment.brand.upay_number,
-      logo_url: profile.logo_url || '',
-      support_phone: profile.support_phone || '',
-      support_whatsapp: profile.support_whatsapp || '',
-      support_email: profile.support_email || '',
-      bkash_qr_url: profile.bkash_qr_url || '',
-      nagad_qr_url: profile.nagad_qr_url || '',
-      rocket_qr_url: profile.rocket_qr_url || '',
-      upay_qr_url: profile.upay_qr_url || '',
+      rocket_number: allowRocketUpay ? payment.brand.rocket_number : '',
+      upay_number: allowRocketUpay ? payment.brand.upay_number : '',
+      logo_url: allowBranding ? profile.logo_url || '' : '',
+      support_phone: allowBranding ? profile.support_phone || '' : '',
+      support_whatsapp: allowBranding ? profile.support_whatsapp || '' : '',
+      support_email: allowBranding ? profile.support_email || '' : '',
+      bkash_qr_url: allowQr && allowBkashNagad ? profile.bkash_qr_url || '' : '',
+      nagad_qr_url: allowQr && allowBkashNagad ? profile.nagad_qr_url || '' : '',
+      rocket_qr_url: allowQr && allowRocketUpay ? profile.rocket_qr_url || '' : '',
+      upay_qr_url: allowQr && allowRocketUpay ? profile.upay_qr_url || '' : '',
     } : null;
 
     return NextResponse.json({
