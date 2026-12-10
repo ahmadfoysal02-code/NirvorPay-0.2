@@ -65,8 +65,8 @@ export default function DocsContent() {
           amount: Number(sandboxAmount) || 250,
           customer_name: sandboxCustomer,
           customer_phone: sandboxPhone,
-          redirect_url: 'http://localhost:3000/dashboard/docs?payment_status=success',
-          cancel_url: 'http://localhost:3000/dashboard/docs?payment_status=cancelled'
+          redirect_url: 'https://nirvorpay.xyz/dashboard/docs?payment_status=success',
+          cancel_url: 'https://nirvorpay.xyz/dashboard/docs?payment_status=cancelled'
         })
       });
       const data = await res.json();
@@ -109,7 +109,7 @@ export default function DocsContent() {
 
   // Code Snippets
   const codeSnippets = {
-    curl: `curl -X POST http://localhost:3000/api/v1/checkout/create \\
+    curl: `curl -X POST https://nirvorpay.xyz/api/v1/checkout/create \\
   -H "Content-Type: application/json" \\
   -H "x-app-id: brand_live_demo" \\
   -H "x-secret-key: sec_live_nirvor123456789" \\
@@ -125,7 +125,7 @@ export default function DocsContent() {
 
     nodejs: `// Node.js (Fetch API / Axios)
 const createPayment = async () => {
-  const response = await fetch('http://localhost:3000/api/v1/checkout/create', {
+  const response = await fetch('https://nirvorpay.xyz/api/v1/checkout/create', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -151,7 +151,7 @@ const createPayment = async () => {
 
     php: `<?php
 // Native PHP cURL Example
-$apiEndpoint = 'http://localhost:3000/api/v1/checkout/create';
+$apiEndpoint = 'https://nirvorpay.xyz/api/v1/checkout/create';
 $appId       = 'brand_live_demo';
 $secretKey   = 'sec_live_nirvor123456789';
 
@@ -197,7 +197,7 @@ class PaymentController extends Controller
             'x-app-id'     => config('services.nirvor.app_id'),
             'x-secret-key' => config('services.nirvor.secret_key'),
             'Content-Type' => 'application/json'
-        ])->post('http://localhost:3000/api/v1/checkout/create', [
+        ])->post('https://nirvorpay.xyz/api/v1/checkout/create', [
             'order_id'       => 'ORD-' . $request->order_id,
             'amount'         => $request->amount,
             'customer_name'  => $request->user()->name,
@@ -237,7 +237,7 @@ class PaymentController extends Controller
     python: `# Python 3 (Requests)
 import requests
 
-url = "http://localhost:3000/api/v1/checkout/create"
+url = "https://nirvorpay.xyz/api/v1/checkout/create"
 headers = {
     "Content-Type": "application/json",
     "x-app-id": "brand_live_demo",
@@ -492,7 +492,7 @@ else:
   "order_id": "ORD-9841",
   "amount": 750,
   "currency": "BDT",
-  "checkout_url": "http://localhost:3000/pay/pay_9f81a720dc4a",
+  "checkout_url": "https://nirvorpay.xyz/pay/pay_9f81a720dc4a",
   "expires_at": "2026-11-20T13:40:00.000Z"
 }`}
               </pre>
@@ -753,7 +753,8 @@ else:
               <li><strong>WooCommerce &rarr; Settings &rarr; Payments</strong> ট্যাবে যান।</li>
               <li><strong>Nirvor Pay (বিকাশ / নগদ / রকেট)</strong> গেটওয়েটি Enable করুন।</li>
               <li>আপনার ড্যাশবোর্ড থেকে প্রাপ্ত <code className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-emerald-300">Brand App ID</code> ও <code className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-emerald-300">Secret Key</code> প্রদান করে Save করুন।</li>
-              <li>ব্যাস! আপনার স্টোরের গ্রাহকরা এখন থেকে সরাসরি বিকাশ, নগদ ও রকেটে সম্পূর্ণ অটোমেটেড পেমেন্ট করতে পারবে।</li>
+              <li><strong>Webhook URL (ঐচ্ছিক তবে রিকমেন্ডেড):</strong> প্লাগইনের সেটিংস পেজে থাকা <code className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-emerald-300">https://yourstore.com/?wc-api=nirvor_pay_webhook</code> লিংকটি আপনার নির্ভর পে ড্যাশবোর্ডের ব্র্যান্ড সেটিংসে বসান (আর রিটার্ন পেজে অটো-ভেরিফিকেশন যুক্ত থাকায় সব প্ল্যানেই কাজ করবে)।</li>
+              <li>ব্যাস! Classic ও নতুন WooCommerce Checkout Blocks — উভয় পেজেই গ্রাহকরা সরাসরি পেমেন্ট করতে পারবেন।</li>
             </ol>
           </div>
         </div>
