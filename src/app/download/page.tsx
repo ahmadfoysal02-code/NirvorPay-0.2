@@ -21,10 +21,10 @@ import {
 
 export default function DownloadAppPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-emerald-500 selection:text-white">
+    <div className="min-h-screen bg-[#F4F9FF] text-[#0B1E3F] selection:bg-[#0077FF] selection:text-white">
       
       {/* Navigation */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-[#B8DCFF]/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
           <Link href="/" className="group flex-shrink-0">
             <BrandLogo variant="light" size="md" />
@@ -33,13 +33,13 @@ export default function DownloadAppPage() {
           <div className="flex items-center gap-2 sm:gap-4">
             <Link 
               href="/"
-              className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors px-2.5 py-1.5 rounded-lg"
+              className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#0077FF] transition-colors px-2.5 py-1.5 rounded-lg"
             >
               হোম
             </Link>
             <Link 
               href="/dashboard"
-              className="text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all px-3.5 py-2 rounded-xl shadow-sm"
+              className="text-xs sm:text-sm font-bold text-white bg-[#0077FF] hover:bg-[#0062D6] transition-all px-3.5 py-2 rounded-xl shadow-sm"
             >
               ড্যাশবোর্ড
             </Link>
@@ -48,16 +48,16 @@ export default function DownloadAppPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="py-16 sm:py-24 bg-gradient-to-b from-white via-emerald-50/40 to-slate-50 border-b border-slate-200">
+      <section className="py-16 sm:py-24 bg-gradient-to-b from-white via-[#E6F3FF]/60 to-[#F4F9FF] border-b border-[#B8DCFF]/60">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
           
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200">
-            <Sparkles className="w-4 h-4 text-emerald-600" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6F3FF] text-[#0B1E3F] text-xs font-semibold border border-[#B8DCFF]">
+            <Sparkles className="w-4 h-4 text-[#0077FF]" />
             <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v2.2.0 (Play Protect Safe)</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-950 tracking-tight leading-[1.2]">
-            নির্ভর পে <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">অ্যান্ড্রয়েড অটো-সিঙ্ক</span> অ্যাপ
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0B1E3F] tracking-tight leading-[1.2]">
+            নির্ভর পে <span className="bg-gradient-to-r from-[#0B1E3F] via-[#0077FF] to-[#3399FF] bg-clip-text text-transparent">অ্যান্ড্রয়েড অটো-সিঙ্ক</span> অ্যাপ
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
@@ -69,7 +69,7 @@ export default function DownloadAppPage() {
             <a
               href="/app-release.apk"
               download="nirvorpay-sync-v2.2.0.apk"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base px-8 py-4 rounded-2xl shadow-xl shadow-emerald-600/30 transition-all hover:-translate-y-0.5 group"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-[#0077FF] hover:bg-[#0062D6] text-white font-extrabold text-base px-8 py-4 rounded-2xl shadow-xl shadow-[#0077FF]/30 transition-all hover:-translate-y-0.5 group"
             >
               <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
               <span>APK ডাউনলোড করুন (v2.2.0)</span>
@@ -77,9 +77,9 @@ export default function DownloadAppPage() {
 
             <Link
               href="/dashboard/devices"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold px-6 py-4 rounded-2xl text-base transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-[#E6F3FF] text-[#0B1E3F] border border-[#B8DCFF] font-bold px-6 py-4 rounded-2xl text-base transition-all"
             >
-              <Smartphone className="w-5 h-5 text-slate-600" />
+              <Smartphone className="w-5 h-5 text-[#0077FF]" />
               <span>ড্যাশবোর্ডে পেয়ারিং কোড নিন</span>
             </Link>
           </div>
@@ -98,8 +98,8 @@ export default function DownloadAppPage() {
       {/* 4-Step Installation Guide */}
       <section className="py-20 max-w-5xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-600">সহজ ইনস্টলেশন গাইড</h2>
-          <p className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[#0077FF]">সহজ ইনস্টলেশন গাইড</h2>
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#0B1E3F]">
             কীভাবে ফোনে অ্যাপটি চালু করবেন? (৪টি ধাপ)
           </p>
           <p className="text-xs sm:text-sm text-slate-500">
@@ -110,46 +110,46 @@ export default function DownloadAppPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
           {/* Step 1 */}
-          <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 font-bold flex items-center justify-center text-base">
+          <div className="bg-white p-7 rounded-3xl border border-[#B8DCFF]/80 shadow-sm space-y-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#E6F3FF] text-[#0077FF] font-bold flex items-center justify-center text-base">
               ১
             </div>
-            <h3 className="font-bold text-lg text-slate-900">APK ফাইল ডাউনলোড ও ইনস্টল</h3>
+            <h3 className="font-bold text-lg text-[#0B1E3F]">APK ফাইল ডাউনলোড ও ইনস্টল</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               উপরের বাটনে চাপ দিয়ে APK ফাইলটি ফোনে ডাউনলোড করুন। ওপেন করার সময় যদি <em>"File might be harmful"</em> বা <em>"Install unknown apps"</em> ওয়ার্নিং দেখায়, তবে <strong>"Download anyway"</strong> এবং <strong>"Install"</strong> বাটনে চাপ দিন।
             </p>
           </div>
 
           {/* Step 2 */}
-          <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 font-bold flex items-center justify-center text-base">
+          <div className="bg-white p-7 rounded-3xl border border-[#B8DCFF]/80 shadow-sm space-y-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#E6F3FF] text-[#0B1E3F] font-bold flex items-center justify-center text-base">
               ২
             </div>
-            <h3 className="font-bold text-lg text-slate-900">নোটিফিকেশন অ্যাক্সেস চালু করুন</h3>
+            <h3 className="font-bold text-lg text-[#0B1E3F]">নোটিফিকেশন অ্যাক্সেস চালু করুন</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               অ্যাপটি চালু করে <strong>"নোটিফিকেশন অ্যাক্সেস চালু করুন"</strong> বাটনে চাপ দিন এবং সেটিংস থেকে <strong>নির্ভর পে সিঙ্ক</strong>-এর অনুমতি অন করুন। আধুনিক নোটিফিকেশন সিঙ্ক প্রযুক্তি ব্যবহার করায় কোনো ঝুঁকিপূর্ণ SMS রিড পারমিশনের প্রয়োজন হয় না।
             </p>
           </div>
 
           {/* Step 3 */}
-          <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-base">
+          <div className="bg-white p-7 rounded-3xl border border-[#B8DCFF]/80 shadow-sm space-y-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#0077FF] text-white font-bold flex items-center justify-center text-base">
               ৩
             </div>
-            <h3 className="font-bold text-lg text-slate-900">ব্যাকগ্রাউন্ড ব্যাটারি অপ্টিমাইজেশন বন্ধ</h3>
+            <h3 className="font-bold text-lg text-[#0B1E3F]">ব্যাকগ্রাউন্ড ব্যাটারি অপ্টিমাইজেশন বন্ধ</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Xiaomi, Vivo বা Samsung ফোনে স্লিপ মোডে অ্যাপ চালু রাখতে ফোনের <strong>Settings &rarr; Apps &rarr; Nirvor Pay &rarr; Battery Saver &rarr; "No Restrictions"</strong> নির্বাচন করুন এবং <strong>"Autostart"</strong> চালু করে দিন।
             </p>
           </div>
 
           {/* Step 4 */}
-          <div className="bg-white p-7 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="w-10 h-10 rounded-2xl bg-slate-900 text-white font-bold flex items-center justify-center text-base">
+          <div className="bg-white p-7 rounded-3xl border border-[#B8DCFF]/80 shadow-sm space-y-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#0B1E3F] text-white font-bold flex items-center justify-center text-base">
               ৪
             </div>
-            <h3 className="font-bold text-lg text-slate-900">৬-সংখ্যার কোড দিয়ে কানেক্ট</h3>
+            <h3 className="font-bold text-lg text-[#0B1E3F]">৬-সংখ্যার কোড দিয়ে কানেক্ট</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              আপনার মার্চেন্ট ড্যাশবোর্ডের <Link href="/dashboard/devices" className="text-emerald-600 font-bold underline">কানেক্টেড ফোন</Link> পেজে যান। সেখান থেকে প্রাপ্ত ৬-সংখ্যার পেয়ারিং কোডটি অ্যাপের বক্সে লিখে "কানেক্ট করুন" চাপলেই কাজ শেষ!
+              আপনার মার্চেন্ট ড্যাশবোর্ডের <Link href="/dashboard/devices" className="text-[#0077FF] font-bold underline">কানেক্টেড ফোন</Link> পেজে যান। সেখান থেকে প্রাপ্ত ৬-সংখ্যার পেয়ারিং কোডটি অ্যাপের বক্সে লিখে "কানেক্ট করুন" চাপলেই কাজ শেষ!
             </p>
           </div>
 

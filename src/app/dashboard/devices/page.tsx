@@ -129,7 +129,7 @@ export default function DevicesPage() {
           <button
             onClick={handleGeneratePairingCode}
             disabled={isGenerating}
-            className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md transition-all"
+            className="inline-flex items-center gap-2 bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md shadow-[#0077FF]/25 transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ফোন যুক্ত করুন</span>
@@ -138,11 +138,11 @@ export default function DevicesPage() {
       </div>
 
       {/* Shared Architecture Banner */}
-      <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3.5 text-emerald-950 text-xs sm:text-sm">
-        <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+      <div className="bg-[#E6F3FF] border border-[#B8DCFF] rounded-2xl p-4 flex items-start gap-3.5 text-[#0B1E3F] text-xs sm:text-sm">
+        <ShieldCheck className="w-5 h-5 text-[#0077FF] shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <strong className="font-bold text-emerald-900">একাধিক ওয়েবসাইট, কিন্তু ১টি মাত্র মোবাইল অ্যাপ:</strong>
-          <p className="text-emerald-800 text-xs leading-relaxed">
+          <strong className="font-bold text-[#0B1E3F]">একাধিক ওয়েবসাইট, কিন্তু ১টি মাত্র মোবাইল অ্যাপ:</strong>
+          <p className="text-[#0B1E3F]/85 text-xs leading-relaxed">
             আপনার বিভিন্ন ক্যাটাগরির একাধিক ই-কমার্স ওয়েবসাইট থাকতে পারে। আপনার ফোনে বিকাশ বা নগদ সিম ভরা থাকলে এই ১টি ফোনেই অ্যাপ ইন্সটল করে রাখুন। কাস্টমার যে ওয়েবসাইট থেকেই অর্ডার করুক না কেন, এসএমএস আসার সাথে সাথে নির্ভর পে সঠিক ওয়েবসাইটের সাথে TrxID ম্যাচ করে দেবে।
           </p>
         </div>
@@ -164,7 +164,7 @@ export default function DevicesPage() {
             type="button"
             onClick={handleGeneratePairingCode}
             disabled={isGenerating}
-            className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all"
+            className="inline-flex items-center gap-2 bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all"
           >
             <Plus className="w-4 h-4" />
             <span>নতুন ফোন যুক্ত করুন</span>

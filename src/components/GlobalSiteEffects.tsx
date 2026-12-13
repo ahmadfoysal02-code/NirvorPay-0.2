@@ -12,7 +12,8 @@ interface SupportInfo {
 }
 
 function applyFavicon(faviconUrl?: string) {
-  if (!faviconUrl || typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return;
+  const resolved = !faviconUrl || faviconUrl === '/logo.svg' ? '/logo-icon.png' : faviconUrl;
   const rels = ['icon', 'shortcut icon', 'apple-touch-icon'];
   for (const rel of rels) {
     let link = document.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
@@ -21,7 +22,7 @@ function applyFavicon(faviconUrl?: string) {
       link.rel = rel;
       document.head.appendChild(link);
     }
-    link.href = faviconUrl;
+    link.href = resolved;
   }
 }
 
@@ -94,11 +95,11 @@ export default function GlobalSiteEffects() {
         <div className="w-72 bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3 text-slate-900">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#E6F3FF] text-[#0077FF] flex items-center justify-center">
                 <Headphones className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-extrabold text-slate-900">সরাসরি সাপোর্ট</h4>
+                <h4 className="text-xs font-extrabold text-[#0B1E3F]">সরাসরি সাপোর্ট</h4>
                 {support.hours && <p className="text-[10px] text-slate-500">{support.hours}</p>}
               </div>
             </div>
@@ -115,9 +116,9 @@ export default function GlobalSiteEffects() {
             {support.phone && (
               <a
                 href={`tel:${support.phone}`}
-                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-slate-800 transition-colors"
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 hover:bg-[#E6F3FF] border border-slate-200 text-[#0B1E3F] transition-colors"
               >
-                <PhoneCall className="w-4 h-4 text-emerald-600 shrink-0" />
+                <PhoneCall className="w-4 h-4 text-[#0077FF] shrink-0" />
                 <span>কল করুন: {support.phone}</span>
               </a>
             )}
@@ -127,7 +128,7 @@ export default function GlobalSiteEffects() {
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#0077FF] hover:bg-[#0062D6] text-white transition-colors"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>হোয়াটসঅ্যাপে চ্যাট করুন</span>
@@ -151,7 +152,7 @@ export default function GlobalSiteEffects() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="সাপোর্ট নম্বর দেখুন"
-        className="h-12 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xl shadow-emerald-600/30 flex items-center gap-2 transition-all hover:scale-105"
+        className="h-12 px-4 rounded-full bg-[#0077FF] hover:bg-[#0062D6] text-white font-extrabold text-xs shadow-xl shadow-[#0077FF]/30 flex items-center gap-2 transition-all hover:scale-105"
       >
         <Headphones className="w-4 h-4" />
         <span>সাপোর্ট</span>

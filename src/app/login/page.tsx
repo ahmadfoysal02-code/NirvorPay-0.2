@@ -147,7 +147,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#0B1E3F] via-[#0B1E3F] to-[#07142B] text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       
       {/* Top Header Logo */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
@@ -164,7 +164,7 @@ export default function LoginPage() {
 
       {/* Main Card */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-slate-800/80 backdrop-blur border border-slate-700/80 py-8 px-6 sm:px-8 rounded-3xl shadow-2xl space-y-6">
+        <div className="bg-[#102954]/85 backdrop-blur border border-[#1E3F7A] py-8 px-6 sm:px-8 rounded-3xl shadow-2xl space-y-6">
 
           {error && (
             <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-start gap-3">
@@ -184,7 +184,7 @@ export default function LoginPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-700/70 pb-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-white">
-                  <KeyRound className="w-4 h-4 text-emerald-400" />
+                  <KeyRound className="w-4 h-4 text-[#66B3FF]" />
                   <span>পাসওয়ার্ড রিসেট করুন</span>
                 </div>
                 <button
@@ -213,13 +213,13 @@ export default function LoginPage() {
                       placeholder="mer******@example.com"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={sendingResetOtp}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all disabled:opacity-50 text-sm"
+                    className="w-full bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold py-3 px-4 rounded-xl transition-all disabled:opacity-50 text-sm shadow-lg shadow-[#0077FF]/25"
                   >
                     {sendingResetOtp ? 'কোড পাঠানো হচ্ছে...' : 'ইমেইলে রিসেট কোড পাঠান'}
                   </button>
@@ -238,7 +238,7 @@ export default function LoginPage() {
                       placeholder="123456"
                       value={resetOtpCode}
                       onChange={(e) => setResetOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF]"
                     />
                   </div>
                   <div>
@@ -252,13 +252,13 @@ export default function LoginPage() {
                       placeholder="••••••••"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={resettingPassword}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all disabled:opacity-50 text-sm"
+                    className="w-full bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold py-3 px-4 rounded-xl transition-all disabled:opacity-50 text-sm shadow-lg shadow-[#0077FF]/25"
                   >
                     {resettingPassword ? 'আপডেট হচ্ছে...' : 'নতুন পাসওয়ার্ড সেভ করুন'}
                   </button>
@@ -286,7 +286,7 @@ export default function LoginPage() {
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                   {isPhoneFormat ? (
-                    <Phone className="w-4 h-4 text-emerald-400" />
+                    <Phone className="w-4 h-4 text-[#66B3FF]" />
                   ) : (
                     <Mail className="w-4 h-4" />
                   )}
@@ -300,7 +300,7 @@ export default function LoginPage() {
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                  className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                 />
               </div>
             </div>
@@ -319,7 +319,7 @@ export default function LoginPage() {
                     setSuccessMsg(null);
                     if (identifier.includes('@')) setResetEmail(identifier.trim());
                   }}
-                  className="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                  className="text-xs font-semibold text-[#66B3FF] hover:text-[#E6F3FF]"
                 >
                   পাসওয়ার্ড ভুলে গেছেন?
                 </button>
@@ -337,7 +337,7 @@ export default function LoginPage() {
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                  className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-10 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                 />
                 <button
                   type="button"
@@ -354,7 +354,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+                className="w-full bg-gradient-to-r from-[#0077FF] to-[#0055CC] hover:from-[#1A85FF] hover:to-[#0062D6] text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-[#0077FF]/30 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -373,9 +373,9 @@ export default function LoginPage() {
           )}
 
           {/* Footer Switch */}
-          <div className="text-center text-sm text-slate-400 pt-2 border-t border-slate-700/60">
+          <div className="text-center text-sm text-slate-300 pt-2 border-t border-[#1E3F7A]">
             <span>নতুন মার্চেন্ট? </span>
-            <Link href="/signup" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">
+            <Link href="/signup" className="font-semibold text-[#66B3FF] hover:text-[#E6F3FF] underline">
               নিবন্ধন (Sign Up) করুন
             </Link>
           </div>

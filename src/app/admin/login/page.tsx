@@ -81,13 +81,13 @@ export default function SuperAdminPinLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen bg-[#07142B] text-slate-100 flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-3">
           <Link href="/" className="inline-block">
             <BrandLogo variant="dark" size="md" />
           </Link>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0077FF]/15 border border-[#0077FF]/40 text-[#66B3FF] text-xs font-extrabold uppercase tracking-wider">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Super Admin PIN Lock</span>
           </div>
@@ -97,7 +97,7 @@ export default function SuperAdminPinLoginPage() {
           </p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
+        <div className="bg-[#0B1E3F] border border-[#1E3F7A] rounded-3xl p-6 shadow-2xl space-y-5">
           {errorMsg && (
             <div className="p-3 rounded-2xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
@@ -107,7 +107,7 @@ export default function SuperAdminPinLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative">
-              <KeyRound className="w-4 h-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <KeyRound className="w-4 h-4 text-[#66B3FF] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type={showPin ? 'text' : 'password'}
                 inputMode="numeric"
@@ -119,7 +119,7 @@ export default function SuperAdminPinLoginPage() {
                   setPin(e.target.value.replace(/\D/g, '').slice(0, 12));
                 }}
                 placeholder="• • • • • •"
-                className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-2xl pl-10 pr-11 py-3.5 text-center text-xl font-extrabold tracking-[0.45em] text-white placeholder-slate-600 focus:outline-none font-mono"
+                className="w-full bg-[#07142B] border border-[#1E3F7A] focus:border-[#0077FF] rounded-2xl pl-10 pr-11 py-3.5 text-center text-xl font-extrabold tracking-[0.45em] text-white placeholder-slate-500 focus:outline-none font-mono"
               />
               <button
                 type="button"
@@ -138,7 +138,7 @@ export default function SuperAdminPinLoginPage() {
                   key={digit}
                   type="button"
                   onClick={() => appendDigit(digit)}
-                  className="py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition-all font-mono"
+                  className="py-3 rounded-2xl bg-[#07142B] hover:bg-[#132C58] active:scale-95 border border-[#1E3F7A] text-lg font-extrabold text-white transition-all font-mono"
                 >
                   {digit}
                 </button>
@@ -147,7 +147,7 @@ export default function SuperAdminPinLoginPage() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xs font-bold text-slate-400 hover:text-white transition-all"
+                className="py-3 rounded-2xl bg-[#07142B] hover:bg-[#132C58] active:scale-95 border border-[#1E3F7A] text-xs font-bold text-slate-300 hover:text-white transition-all"
               >
                 Clear
               </button>
@@ -155,7 +155,7 @@ export default function SuperAdminPinLoginPage() {
               <button
                 type="button"
                 onClick={() => appendDigit('0')}
-                className="py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition-all font-mono"
+                className="py-3 rounded-2xl bg-[#07142B] hover:bg-[#132C58] active:scale-95 border border-[#1E3F7A] text-lg font-extrabold text-white transition-all font-mono"
               >
                 0
               </button>
@@ -164,7 +164,7 @@ export default function SuperAdminPinLoginPage() {
                 type="button"
                 onClick={handleBackspace}
                 aria-label="Backspace"
-                className="py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-all"
+                className="py-3 rounded-2xl bg-[#07142B] hover:bg-[#132C58] active:scale-95 border border-[#1E3F7A] text-slate-300 hover:text-white flex items-center justify-center transition-all"
               >
                 <Delete className="w-5 h-5" />
               </button>
@@ -173,7 +173,7 @@ export default function SuperAdminPinLoginPage() {
             <button
               type="submit"
               disabled={loading || pin.length < 4}
-              className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold rounded-2xl shadow-lg shadow-emerald-950/50 transition-all flex items-center justify-center gap-2 text-sm"
+              className="w-full py-3.5 bg-[#0077FF] hover:bg-[#0062D6] disabled:opacity-50 text-white font-extrabold rounded-2xl shadow-lg shadow-[#0077FF]/30 transition-all flex items-center justify-center gap-2 text-sm"
             >
               {loading ? (
                 <>

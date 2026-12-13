@@ -143,7 +143,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#0B1E3F] via-[#0B1E3F] to-[#07142B] text-white flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
 
       {/* Top Header Logo */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
@@ -162,7 +162,7 @@ export default function SignupPage() {
 
       {/* Main Card */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-slate-800/80 backdrop-blur border border-slate-700/80 py-8 px-6 sm:px-8 rounded-3xl shadow-2xl space-y-6">
+        <div className="bg-[#102954]/85 backdrop-blur border border-[#1E3F7A] py-8 px-6 sm:px-8 rounded-3xl shadow-2xl space-y-6">
 
           {error && (
             <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-start gap-3">
@@ -277,7 +277,7 @@ export default function SignupPage() {
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                    className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-10 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                   />
                   <button
                     type="button"
@@ -294,7 +294,7 @@ export default function SignupPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+                  className="w-full bg-gradient-to-r from-[#0077FF] to-[#0055CC] hover:from-[#1A85FF] hover:to-[#0062D6] text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-[#0077FF]/30 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
                 >
                   {loading ? (
                     <span className="flex items-center gap-2">
@@ -318,7 +318,7 @@ export default function SignupPage() {
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <KeyRound className="w-4 h-4 text-emerald-400" />
+                    <KeyRound className="w-4 h-4 text-[#66B3FF]" />
                   </div>
                   <input
                     type="text"
@@ -328,7 +328,7 @@ export default function SignupPage() {
                     placeholder="123456"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                    className="w-full bg-slate-900/90 border border-emerald-500/50 rounded-xl pl-9 pr-4 py-3 text-center font-mono text-xl tracking-[0.4em] font-bold text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                    className="w-full bg-[#07142B]/90 border border-[#0077FF]/60 rounded-xl pl-9 pr-4 py-3 text-center font-mono text-xl tracking-[0.4em] font-bold text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0077FF] transition-all"
                   />
                 </div>
                 <p className="text-[11px] text-slate-400 mt-2">
@@ -339,7 +339,7 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={loading || otpCode.length !== 6}
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full bg-gradient-to-r from-[#0077FF] to-[#0055CC] hover:from-[#1A85FF] hover:to-[#0062D6] text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-[#0077FF]/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -373,7 +373,7 @@ export default function SignupPage() {
                   type="button"
                   disabled={resendCooldown > 0 || loading}
                   onClick={sendOtp}
-                  className="text-emerald-400 hover:text-emerald-300 font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                  className="text-[#66B3FF] hover:text-[#E6F3FF] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>
@@ -385,21 +385,21 @@ export default function SignupPage() {
           )}
 
           {/* Quick Perks */}
-          <div className="border-t border-slate-700/80 pt-4 space-y-2 text-xs text-slate-400">
-            <div className="flex items-center gap-2 text-emerald-400">
+          <div className="border-t border-[#1E3F7A] pt-4 space-y-2 text-xs text-slate-300">
+            <div className="flex items-center gap-2 text-[#66B3FF]">
               <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
               <span>কোনো সেটআপ ফি নেই • কোনো কার্ড লাগবে না</span>
             </div>
-            <div className="flex items-center gap-2 text-emerald-400">
+            <div className="flex items-center gap-2 text-[#66B3FF]">
               <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
               <span>১টি ফোন দিয়ে একাধিক ওয়েবসাইটের পেমেন্ট সাপোর্ট</span>
             </div>
           </div>
 
           {/* Footer Switch */}
-          <div className="text-center text-sm text-slate-400 pt-2">
+          <div className="text-center text-sm text-slate-300 pt-2">
             <span>ইতিমধ্যে একটি অ্যাকাউন্ট আছে? </span>
-            <Link href="/login" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">
+            <Link href="/login" className="font-semibold text-[#66B3FF] hover:text-[#E6F3FF] underline">
               লগইন করুন
             </Link>
           </div>

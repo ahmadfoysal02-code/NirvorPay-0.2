@@ -346,7 +346,7 @@ export default function BrandsPage() {
 
         <button
           onClick={() => setShowNewBrandModal(true)}
-          className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md transition-all self-start sm:self-auto"
+          className="inline-flex items-center gap-2 bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-md shadow-[#0077FF]/25 transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>+ নতুন ব্র্যান্ড যোগ করুন</span>
@@ -354,19 +354,19 @@ export default function BrandsPage() {
       </div>
 
       {/* Shared Single Phone Architecture Highlight Card */}
-      <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white p-5 rounded-3xl border border-emerald-800/80 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#07142B] via-[#0B1E3F] to-[#0055C4] text-white p-5 rounded-3xl border border-[#1E3F7A] shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#0077FF]/25 border border-[#66B3FF]/35 flex items-center justify-center text-[#E6F3FF] shrink-0">
             <Smartphone className="w-6 h-6" />
           </div>
           <div>
             <h4 className="font-bold text-sm sm:text-base flex items-center gap-2">
               <span>১টি মাত্র মোবাইল অ্যাপেই সকল ওয়েবসাইটের পেমেন্ট ভেরিফাই হবে</span>
-              <span className="text-[10px] bg-emerald-500 text-slate-950 font-extrabold px-2 py-0.5 rounded-full">
+              <span className="text-[10px] bg-[#0077FF] text-white font-extrabold px-2 py-0.5 rounded-full">
                 অটোমেটিক
               </span>
             </h4>
-            <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#E6F3FF]/85 mt-0.5 leading-relaxed">
               আপনার ১০টি ওয়েবসাইট থাকলেও আলাদা ১০টি ফোন লাগবে না। আপনার বিকাশ/নগদ সিম থাকা ফোনে নির্ভর পে অ্যাপ ১ বার কানেক্ট করলেই আপনার তৈরি করা সকল ব্র্যান্ডের পেমেন্ট অটোম্যাচ হবে।
             </p>
           </div>
@@ -374,7 +374,7 @@ export default function BrandsPage() {
 
         <Link
           href="/dashboard/devices"
-          className="text-xs font-bold bg-white/10 hover:bg-white/20 text-emerald-200 border border-white/20 px-3.5 py-2 rounded-xl shrink-0 transition-colors"
+          className="text-xs font-bold bg-white/10 hover:bg-white/20 text-[#E6F3FF] border border-white/20 px-3.5 py-2 rounded-xl shrink-0 transition-colors"
         >
           কানেক্টেড ফোন দেখুন &rarr;
         </Link>
@@ -412,19 +412,19 @@ export default function BrandsPage() {
                 onClick={() => handleSelectBrand(b)}
                 className={`p-5 rounded-3xl border text-left transition-all cursor-pointer relative overflow-hidden ${
                   isSelected
-                    ? 'bg-white border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
+                    ? 'bg-white border-[#0077FF] ring-2 ring-[#0077FF]/20 shadow-md'
                     : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
                 }`}
               >
                 {isSelected && (
-                  <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[10px] font-bold px-3 py-0.5 rounded-bl-xl uppercase tracking-wider">
+                  <div className="absolute top-0 right-0 bg-[#0077FF] text-white text-[10px] font-bold px-3 py-0.5 rounded-bl-xl uppercase tracking-wider">
                     সিলেক্টেড
                   </div>
                 )}
 
                 <div className="flex items-center gap-3 mb-3">
                   <div className={`w-10 h-10 rounded-2xl overflow-hidden flex items-center justify-center font-bold text-sm shrink-0 ${
-                    isSelected ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'
+                    isSelected ? 'bg-[#0077FF] text-white shadow-sm' : 'bg-slate-100 text-slate-700'
                   }`}>
                     {b.logo_url ? (
                       <img src={b.logo_url} alt={b.name} className="w-full h-full object-cover" />
@@ -454,27 +454,27 @@ export default function BrandsPage() {
           
           {/* Left Column: API Credentials for Selected Brand */}
           <div className="space-y-6">
-            <div className="bg-slate-900 text-white rounded-3xl p-6 shadow-xl border border-slate-800 space-y-5">
+            <div className="bg-[#0B1E3F] text-white rounded-3xl p-6 shadow-xl border border-[#1E3F7A] space-y-5">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                <div className="flex items-center gap-2 text-[#66B3FF] font-bold text-sm">
                   <Key className="w-4 h-4" />
                   <span>ইন্টিগ্রেশন কী (Credentials)</span>
                 </div>
-                <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold bg-[#0077FF]/25 text-[#E6F3FF] border border-[#0077FF]/40 px-2 py-0.5 rounded-full">
                   {selectedBrand.name}
                 </span>
               </div>
 
               {/* App ID */}
               <div>
-                <span className="text-xs text-slate-400 block mb-1 font-mono">App ID (পাবলিক)</span>
-                <div className="flex items-center justify-between bg-slate-800 rounded-xl px-3 py-2 border border-slate-700">
+                <span className="text-xs text-slate-300 block mb-1 font-mono">App ID (পাবলিক)</span>
+                <div className="flex items-center justify-between bg-[#102954] rounded-xl px-3 py-2 border border-[#1E3F7A]">
                   <span className="font-mono text-xs text-white truncate max-w-[170px]">
                     {selectedBrand.app_id}
                   </span>
                   <button
                     onClick={() => handleCopy(selectedBrand.app_id, 'app_id')}
-                    className="text-xs text-emerald-400 hover:text-emerald-300 font-bold ml-2 shrink-0"
+                    className="text-xs text-[#66B3FF] hover:text-white font-bold ml-2 shrink-0"
                   >
                     {copiedKey === 'app_id' ? 'কপি!' : 'কপি'}
                   </button>
@@ -983,7 +983,7 @@ export default function BrandsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-md transition-all"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold px-8 py-3.5 rounded-xl shadow-md shadow-[#0077FF]/25 transition-all"
                 >
                   <Save className="w-5 h-5" />
                   <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'সেটিংস সংরক্ষণ করুন'}</span>

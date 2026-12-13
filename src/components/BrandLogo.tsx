@@ -27,7 +27,7 @@ export default function BrandLogo({
 
     // Try local storage cache for instant render
     try {
-      const cached = localStorage.getItem('nirvorpay_branding_image');
+      const cached = localStorage.getItem('nirvorpay_branding_image_v2');
       if (cached) {
         setSettings({ ...defaultSiteSettings, ...JSON.parse(cached) });
       }
@@ -40,7 +40,7 @@ export default function BrandLogo({
         if (data && data.success && data.settings) {
           setSettings({ ...defaultSiteSettings, ...data.settings });
           try {
-            localStorage.setItem('nirvorpay_branding_image', JSON.stringify(data.settings));
+            localStorage.setItem('nirvorpay_branding_image_v2', JSON.stringify(data.settings));
           } catch {}
         }
       })
@@ -59,17 +59,23 @@ export default function BrandLogo({
   const activeSettings = overrideSettings || settings || defaultSiteSettings;
   const isDark = variant === 'dark';
 
-  // Determine logo source
-  let logoSrc = isDark 
-    ? (activeSettings.logo_dark_url || activeSettings.logo_url || '/logo-dark.svg')
-    : (activeSettings.logo_url || '/logo.svg');
+  const normalizeBrandLogoPath = (url: string | undefined, fallback: string) => {
+    if (!url || url === '/logo.svg') return '/logo.png';
+    if (url === '/logo-dark.svg') return '/logo-dark.png';
+    return url || fallback;
+  };
 
-  // Height sizing
+  // Determine logo source
+  const logoSrc = isDark
+    ? normalizeBrandLogoPath(activeSettings.logo_dark_url || activeSettings.logo_url, '/logo-dark.png')
+    : normalizeBrandLogoPath(activeSettings.logo_url, '/logo.png');
+
+  // Height sizing tuned for the crisp NirvorPay horizontal wordmark
   const heightClass = {
-    sm: 'h-8 sm:h-9',
-    md: 'h-10 sm:h-11',
-    lg: 'h-12 sm:h-14',
-  }[size] || 'h-10 sm:h-11';
+    sm: 'h-7 sm:h-8',
+    md: 'h-8 sm:h-9',
+    lg: 'h-10 sm:h-12',
+  }[size] || 'h-8 sm:h-9';
 
   return (
     <div className={`inline-flex items-center select-none ${className}`}>

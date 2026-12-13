@@ -78,12 +78,12 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-emerald-500 selection:text-white">
+    <div className="min-h-screen bg-[#F4F9FF] text-[#0B1E3F] selection:bg-[#0077FF] selection:text-white">
       {/* Admin-Controlled Top Slide Banner */}
       <TopSlideBanner />
 
       {/* Navigation Bar */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-[#B8DCFF]/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
           <Link href="/" className="group flex-shrink-0">
             <BrandLogo variant="light" size="md" />
@@ -91,27 +91,27 @@ export default function LandingPage() {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-semibold text-slate-600">
-            <Link href="#features" className="hover:text-emerald-600 transition-colors">সুবিধাসমূহ</Link>
-            <Link href="#pricing" className="hover:text-emerald-600 transition-colors">প্রাইসিং</Link>
-            <Link href="#how-it-works" className="hover:text-emerald-600 transition-colors">কীভাবে কাজ করে</Link>
-            <Link href="/download" className="text-emerald-600 font-bold hover:text-emerald-700 transition-colors flex items-center gap-1">
+            <Link href="#features" className="hover:text-[#0077FF] transition-colors">সুবিধাসমূহ</Link>
+            <Link href="#pricing" className="hover:text-[#0077FF] transition-colors">প্রাইসিং</Link>
+            <Link href="#how-it-works" className="hover:text-[#0077FF] transition-colors">কীভাবে কাজ করে</Link>
+            <Link href="/download" className="text-[#0077FF] font-bold hover:text-[#0B1E3F] transition-colors flex items-center gap-1">
               <Smartphone className="w-4 h-4" />
               <span>মোবাইল অ্যাপ</span>
             </Link>
-            <Link href="/docs" className="hover:text-emerald-600 transition-colors">ডেভেলপার API</Link>
+            <Link href="/docs" className="hover:text-[#0077FF] transition-colors">ডেভেলপার API</Link>
           </nav>
 
           {/* Desktop Auth CTAs & Mobile Hamburger */}
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href={isLoggedIn ? '/dashboard' : '/login'}
-              className="hidden sm:inline-flex text-slate-700 hover:text-emerald-600 font-semibold text-sm px-3 py-2 transition-colors"
+              className="hidden sm:inline-flex text-[#0B1E3F] hover:text-[#0077FF] font-semibold text-sm px-3 py-2 transition-colors"
             >
               {isLoggedIn ? 'ড্যাশবোর্ড' : 'লগইন'}
             </Link>
             <Link
               href="/signup"
-              className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm hover:shadow-md"
+              className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 bg-[#0077FF] hover:bg-[#0062D6] text-white px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm shadow-[#0077FF]/25 hover:shadow-md"
             >
               <span>ফ্রি শুরু করুন</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -157,9 +157,9 @@ export default function LandingPage() {
               <Link
                 href="/download"
                 onClick={() => setMobileMenuOpen(false)}
-                className="py-2 px-3 rounded-lg text-emerald-600 font-bold bg-emerald-50/60 flex items-center gap-2"
+                className="py-2 px-3 rounded-lg text-[#0077FF] font-bold bg-[#E6F3FF] flex items-center gap-2"
               >
-                <Smartphone className="w-4 h-4 text-emerald-600" />
+                <Smartphone className="w-4 h-4 text-[#0077FF]" />
                 <span>মোবাইল অ্যাপ APK ডাউনলোড</span>
               </Link>
               <Link
@@ -175,14 +175,14 @@ export default function LandingPage() {
               <Link
                 href={isLoggedIn ? '/dashboard' : '/login'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl border border-slate-300 text-slate-800 font-bold text-sm hover:bg-slate-50"
+                className="w-full text-center py-2.5 rounded-xl border border-slate-300 text-[#0B1E3F] font-bold text-sm hover:bg-[#E6F3FF]/50"
               >
                 {isLoggedIn ? 'ড্যাশবোর্ড' : 'লগইন করুন'}
               </Link>
               <Link
                 href="/signup"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 shadow-md shadow-emerald-600/20"
+                className="w-full text-center py-2.5 rounded-xl bg-[#0077FF] text-white font-bold text-sm hover:bg-[#0062D6] shadow-md shadow-[#0077FF]/25"
               >
                 ৭ দিনের ফ্রি ট্রায়াল শুরু করুন
               </Link>
@@ -195,20 +195,20 @@ export default function LandingPage() {
       <ImageSlideBanner />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-20 md:py-24 bg-gradient-to-b from-white via-emerald-50/30 to-slate-50">
+      <section className="relative overflow-hidden pt-12 pb-20 md:py-24 bg-gradient-to-b from-white via-[#E6F3FF]/55 to-[#F4F9FF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-12 items-center">
 
             {/* Left Column: Value Prop */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold tracking-wide border border-emerald-200">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6F3FF] text-[#0B1E3F] text-xs font-semibold tracking-wide border border-[#B8DCFF]">
+                <span className="w-2 h-2 rounded-full bg-[#0077FF] animate-ping"></span>
                 ০% গেটওয়ে ফি • টাকা সরাসরি নিজের সিমে
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-950 tracking-tight leading-[1.18] sm:leading-[1.15]">
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#0B1E3F] tracking-tight leading-[1.18] sm:leading-[1.15]">
                 বিকাশ ও নগদে নিন <br />
-                <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#0B1E3F] via-[#0077FF] to-[#3399FF] bg-clip-text text-transparent">
                   স্মার্ট অটোমেটেড পেমেন্ট
                 </span>
               </h1>
@@ -237,32 +237,32 @@ export default function LandingPage() {
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
                 <a
                   href="/dashboard"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-4 rounded-xl text-base shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold px-8 py-4 rounded-xl text-base shadow-lg shadow-[#0077FF]/30 transition-all hover:-translate-y-0.5"
                 >
                   <span>মার্চেন্ট প্যানেলে যান</span>
                   <ArrowRight className="w-5 h-5" />
                 </a>
                 <Link
                   href="/docs"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold px-6 py-4 rounded-xl text-base transition-all"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-[#E6F3FF]/60 text-[#0B1E3F] border border-[#B8DCFF] font-semibold px-6 py-4 rounded-xl text-base transition-all"
                 >
-                  <Code2 className="w-5 h-5 text-slate-600" />
+                  <Code2 className="w-5 h-5 text-[#0077FF]" />
                   <span>ইন্টিগ্রেশন ডকস ও প্লাগইন</span>
                 </Link>
               </div>
 
               {/* Trust Metrics */}
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200 text-slate-700 text-center lg:text-left">
+              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[#B8DCFF]/60 text-slate-700 text-center lg:text-left">
                 <div>
-                  <div className="text-2xl font-bold text-slate-900 num-text">100%</div>
+                  <div className="text-2xl font-bold text-[#0B1E3F] num-text">100%</div>
                   <div className="text-xs text-slate-500 font-medium">নিরাপদ ডাবল-স্পেন্ড প্রোটেকশন</div>
                 </div>
                 <div>
-                  <div className="text-2xl font-bold text-slate-900 num-text">&lt; 3 Sec</div>
+                  <div className="text-2xl font-bold text-[#0B1E3F] num-text">&lt; 3 Sec</div>
                   <div className="text-xs text-slate-500 font-medium">ইনস্ট্যান্ট এসএমএস ম্যাচিং</div>
                 </div>
                 <div>
-                  <div className="text-2xl font-bold text-slate-900 num-text">0.0%</div>
+                  <div className="text-2xl font-bold text-[#0B1E3F] num-text">0.0%</div>
                   <div className="text-xs text-slate-500 font-medium">নো কমিশন বা গেটওয়ে ফি</div>
                 </div>
               </div>
@@ -270,30 +270,30 @@ export default function LandingPage() {
 
             {/* Right Column: Live Interactive Demo Card */}
             <div className="lg:col-span-5">
-              <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-200/60 border border-slate-200 relative overflow-hidden">
-                <div className="absolute top-0 right-0 bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-[11px] font-bold px-4 py-1 rounded-bl-xl uppercase tracking-wider">
+              <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-xl shadow-[#0B1E3F]/10 border border-[#B8DCFF] relative overflow-hidden">
+                <div className="absolute top-0 right-0 bg-gradient-to-l from-[#0B1E3F] to-[#0077FF] text-white text-[11px] font-bold px-4 py-1 rounded-bl-xl uppercase tracking-wider">
                   লাইভ টেস্ট
                 </div>
 
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-[#E6F3FF] text-[#0077FF] flex items-center justify-center">
                       <Sparkles className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-900 text-lg">এখনই চেকআউট অভিজ্ঞতা দেখুন</h3>
+                      <h3 className="font-bold text-[#0B1E3F] text-lg">এখনই চেকআউট অভিজ্ঞতা দেখুন</h3>
                       <p className="text-xs text-slate-500">কাস্টমার যেভাবে পেমেন্ট পেজে পেমেন্ট করবে</p>
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                  <div className="bg-[#E6F3FF]/50 p-4 rounded-2xl border border-[#B8DCFF] space-y-3">
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-600 font-medium">মার্চেন্ট স্টোর:</span>
-                      <span className="font-bold text-slate-800">আপনার স্টোর / ব্র্যান্ড</span>
+                      <span className="font-bold text-[#0B1E3F]">আপনার স্টোর / ব্র্যান্ড</span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-slate-600 font-medium">অর্ডার আইডি:</span>
-                      <span className="font-mono text-emerald-700 font-bold">ORD-2026</span>
+                      <span className="font-mono text-[#0077FF] font-bold">ORD-2026</span>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -305,7 +305,7 @@ export default function LandingPage() {
                           type="number"
                           value={testAmount}
                           onChange={(e) => setTestAmount(e.target.value)}
-                          className="w-full bg-white border border-slate-300 rounded-xl pl-8 pr-4 py-2.5 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="w-full bg-white border border-[#B8DCFF] rounded-xl pl-8 pr-4 py-2.5 font-bold text-[#0B1E3F] focus:outline-none focus:ring-2 focus:ring-[#0077FF]"
                         />
                       </div>
                     </div>
@@ -313,7 +313,7 @@ export default function LandingPage() {
 
                   <button
                     onClick={handleOpenSignupCheckout}
-                    className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 group"
+                    className="w-full bg-gradient-to-r from-[#0B1E3F] to-[#0077FF] hover:from-[#07142B] hover:to-[#0062D6] text-white font-bold py-3.5 px-4 rounded-xl shadow-md shadow-[#0077FF]/25 transition-all flex items-center justify-center gap-2 group"
                   >
                     <span>এখনই নিজের স্টোরে চালু করুন</span>
                     <ExternalLink className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -330,8 +330,8 @@ export default function LandingPage() {
       <section id="how-it-works" className="py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-600">সহজ এবং স্বয়ংক্রিয়</h2>
-            <p className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0077FF]">সহজ এবং স্বয়ংক্রিয়</h2>
+            <p className="text-3xl sm:text-4xl font-extrabold text-[#0B1E3F]">
               নির্ভর পে যেভাবে মাত্র ৩টি পদক্ষেপে কাজ করে
             </p>
             <p className="text-slate-600">
@@ -339,35 +339,35 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className={`grid grid-cols-1 md:grid-cols-2 ${pricingPlans.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3'} gap-6 sm:gap-8`}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {/* Step 1 */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 relative group hover:border-emerald-400 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-emerald-500/20">
+            <div className="bg-[#F4F9FF] rounded-2xl p-8 border border-[#B8DCFF]/80 relative group hover:border-[#0077FF] transition-colors">
+              <div className="w-12 h-12 rounded-2xl bg-[#0077FF] text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-[#0077FF]/25">
                 ১
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">কাস্টমার অর্ডার ও পেমেন্ট করে</h3>
+              <h3 className="text-xl font-bold text-[#0B1E3F] mb-3">কাস্টমার অর্ডার ও পেমেন্ট করে</h3>
               <p className="text-slate-600 text-sm leading-relaxed">
                 আপনার ই-কমার্স সাইটে কাস্টমার অর্ডার করার সময় নির্ভর পে চেকআউট পেজে যাবে। সেখান থেকে আপনার বিকাশ বা নগদ নম্বরে সেন্ড মানি করে প্রাপ্ত TrxID টি ইনপুট দেবে।
               </p>
             </div>
 
             {/* Step 2 */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 relative group hover:border-emerald-400 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-teal-500/20">
+            <div className="bg-[#F4F9FF] rounded-2xl p-8 border border-[#B8DCFF]/80 relative group hover:border-[#0077FF] transition-colors">
+              <div className="w-12 h-12 rounded-2xl bg-[#0062D6] text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-[#0077FF]/25">
                 ২
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">মোবাইল অ্যাপ এসএমএস ডিটেক্ট করে</h3>
+              <h3 className="text-xl font-bold text-[#0B1E3F] mb-3">মোবাইল অ্যাপ এসএমএস ডিটেক্ট করে</h3>
               <p className="text-slate-600 text-sm leading-relaxed">
                 আপনার যে ফোনে বিকাশ/নগদ সিম ভরা আছে, সেখানে থাকা নির্ভর পে অ্যান্ডয়েড অ্যাপটি এসএমএস আসার সাথে সাথেই TrxID এবং টাকার পরিমাণ সার্ভারে নিরাপদভাবে সিঙ্ক করে দেবে।
               </p>
             </div>
 
             {/* Step 3 */}
-            <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 relative group hover:border-emerald-400 transition-colors">
-              <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-slate-900/20">
+            <div className="bg-[#F4F9FF] rounded-2xl p-8 border border-[#B8DCFF]/80 relative group hover:border-[#0077FF] transition-colors">
+              <div className="w-12 h-12 rounded-2xl bg-[#0B1E3F] text-white font-extrabold text-xl flex items-center justify-center mb-6 shadow-md shadow-[#0B1E3F]/25">
                 ৩
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">ইনস্ট্যান্ট ভেরিফাই ও অর্ডার কমপ্লিট</h3>
+              <h3 className="text-xl font-bold text-[#0B1E3F] mb-3">ইনস্ট্যান্ট ভেরিফাই ও অর্ডার কমপ্লিট</h3>
               <p className="text-slate-600 text-sm leading-relaxed">
                 সার্ভার TrxID ও টাকার পরিমাণ ম্যাচ করামাত্রই পেমেন্ট সফল দেখাবে এবং স্বয়ংক্রিয় ওয়েবহুকের মাধ্যমে আপনার ই-কমার্স ওয়েবসাইটের অর্ডার স্ট্যাটাস পেইড করে দেবে।
               </p>
@@ -377,28 +377,28 @@ export default function LandingPage() {
       </section>
 
       {/* Features Grid */}
-      <section id="features" className="py-20 bg-slate-50">
+      <section id="features" className="py-20 bg-[#F4F9FF]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-600">কেন নির্ভর পে সেরা?</h2>
-            <p className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#0077FF]">কেন নির্ভর পে সেরা?</h2>
+            <p className="text-3xl sm:text-4xl font-extrabold text-[#0B1E3F]">
               ব্যবসায়ীদের কথা মাথায় রেখে তৈরি অত্যাধুনিক সব ফিচার
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5">
+            <div className="bg-white p-7 rounded-2xl border border-[#B8DCFF]/70 shadow-sm hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-[#E6F3FF] text-[#0077FF] flex items-center justify-center mb-5">
                 <Store className="w-6 h-6" />
               </div>
-              <h4 className="text-lg font-bold text-slate-900 mb-2">মাল্টি-ব্র্যান্ড ও একাধিক স্টোর</h4>
+              <h4 className="text-lg font-bold text-[#0B1E3F] mb-2">মাল্টি-ব্র্যান্ড ও একাধিক স্টোর</h4>
               <p className="text-slate-600 text-sm leading-relaxed">
                 একই মার্চেন্ট ড্যাশবোর্ড থেকে আপনার যতগুলো খুশি ই-কমার্স ওয়েবসাইট বা ব্র্যান্ড আলাদা আলাদাভাবে পরিচালনা করুন।
               </p>
             </div>
 
-            <div className="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mb-5">
+            <div className="bg-white p-7 rounded-2xl border border-[#B8DCFF]/70 shadow-sm hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 rounded-xl bg-[#E6F3FF] text-[#0B1E3F] flex items-center justify-center mb-5">
                 <Smartphone className="w-6 h-6" />
               </div>
               <h4 className="text-lg font-bold text-slate-900 mb-2">সহজ QR কোড ডিভাইস পেয়ারিং</h4>
@@ -454,11 +454,11 @@ export default function LandingPage() {
       <section id="pricing" className="py-24 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
-              <Sparkles className="w-4 h-4 text-emerald-600" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6F3FF] text-[#0B1E3F] text-xs font-bold border border-[#B8DCFF]">
+              <Sparkles className="w-4 h-4 text-[#0077FF]" />
               <span>৭ দিনের ফ্রি ট্রায়াল • কোনো ক্রেডিট কার্ড লাগবে না</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B1E3F]">
               স্বচ্ছ ও সাশ্রয়ী সাবস্ক্রিপশন প্রাইসিং
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
@@ -467,13 +467,13 @@ export default function LandingPage() {
 
             {/* Toggle */}
             <div className="pt-6">
-              <div className="inline-flex items-center bg-slate-100 p-1.5 rounded-2xl border border-slate-200 shadow-inner">
+              <div className="inline-flex items-center bg-[#E6F3FF]/70 p-1.5 rounded-2xl border border-[#B8DCFF] shadow-inner">
                 <button
                   type="button"
                   onClick={() => setPricingCycle('monthly')}
                   className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${pricingCycle === 'monthly'
-                    ? 'bg-white text-slate-900 shadow-md'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#0B1E3F] shadow-md'
+                    : 'text-slate-600 hover:text-[#0B1E3F]'
                     }`}
                 >
                   মাসিক প্যাকেজ
@@ -482,12 +482,12 @@ export default function LandingPage() {
                   type="button"
                   onClick={() => setPricingCycle('yearly')}
                   className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 ${pricingCycle === 'yearly'
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#0077FF] text-white shadow-md shadow-[#0077FF]/25'
+                    : 'text-slate-600 hover:text-[#0B1E3F]'
                     }`}
                 >
                   <span>বাৎসরিক প্যাকেজ</span>
-                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${pricingCycle === 'yearly' ? 'bg-emerald-800 text-white' : 'bg-emerald-100 text-emerald-800'
+                  <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${pricingCycle === 'yearly' ? 'bg-[#0B1E3F] text-white' : 'bg-[#E6F3FF] text-[#0077FF]'
                     }`}>
                     ২০% ছাড়
                   </span>
@@ -506,23 +506,23 @@ export default function LandingPage() {
                   key={plan.id}
                   className={`bg-white rounded-3xl p-8 flex flex-col justify-between transition-shadow relative ${
                     plan.popular
-                      ? 'border-2 border-emerald-600 shadow-xl shadow-emerald-500/10'
+                      ? 'border-2 border-[#0077FF] shadow-xl shadow-[#0077FF]/10'
                       : 'border border-slate-200 shadow-sm hover:shadow-md'
                   }`}
                 >
                   {plan.popular && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-black px-4 py-1 rounded-full shadow-md">
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#0B1E3F] to-[#0077FF] text-white text-xs font-black px-4 py-1 rounded-full shadow-md">
                       সবচেয়ে জনপ্রিয় প্যাকেজ
                     </div>
                   )}
 
                   <div>
-                    <span className={`text-xs font-bold uppercase tracking-wider ${plan.popular ? 'text-emerald-700' : 'text-slate-500'}`}>
+                    <span className={`text-xs font-bold uppercase tracking-wider ${plan.popular ? 'text-[#0077FF]' : 'text-slate-500'}`}>
                       {plan.tagline || 'প্যাকেজ প্ল্যান'}
                     </span>
-                    <h3 className="text-2xl font-black text-slate-900 mt-1 mb-4">{plan.name}</h3>
+                    <h3 className="text-2xl font-black text-[#0B1E3F] mt-1 mb-4">{plan.name}</h3>
                     <div className="flex items-baseline gap-1 mb-2">
-                      <span className="text-4xl font-black text-slate-900">
+                      <span className="text-4xl font-black text-[#0B1E3F]">
                         {Number(displayPrice || 0) === 0
                           ? 'ফ্রি'
                           : `৳${Number(displayPrice || 0).toLocaleString('bn-BD')}`}
@@ -544,7 +544,7 @@ export default function LandingPage() {
                     <div className="space-y-3.5 pt-6 border-t border-slate-100 text-sm">
                       {(plan.features || []).map((feat, fIdx) => (
                         <div key={fIdx} className="flex items-center gap-3">
-                          <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                          <div className="w-5 h-5 rounded-full bg-[#E6F3FF] text-[#0077FF] flex items-center justify-center flex-shrink-0">
                             <Check className="w-3.5 h-3.5" />
                           </div>
                           <span className="text-slate-700">{feat}</span>
@@ -558,8 +558,8 @@ export default function LandingPage() {
                       href={`/dashboard/billing?plan=${encodeURIComponent(plan.id)}&cycle=${pricingCycle}`}
                       className={`w-full py-4 font-bold rounded-2xl text-center block transition-all ${
                         plan.popular
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/30'
-                          : 'bg-slate-900 hover:bg-slate-800 text-white'
+                          ? 'bg-[#0077FF] hover:bg-[#0062D6] text-white shadow-lg shadow-[#0077FF]/30'
+                          : 'bg-[#0B1E3F] hover:bg-[#07142B] text-white'
                       }`}
                     >
                       {plan.cta_text || '৭ দিনের ফ্রি ট্রায়াল শুরু করুন'}
@@ -573,26 +573,26 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
+      <footer className="bg-[#0B1E3F] text-slate-300 py-12 border-t border-[#163163]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-slate-800">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#163163]">
             <Link href="/" className="group">
               <BrandLogo variant="dark" size="md" />
             </Link>
 
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-medium">
-              <Link href="/download" className="text-emerald-400 hover:text-emerald-300 font-bold transition-colors">মোবাইল অ্যাপ APK</Link>
-              <Link href="#pricing" className="hover:text-emerald-400 transition-colors">প্রাইসিং প্যাকেজ</Link>
-              <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">মার্চেন্ট ড্যাশবোর্ড</Link>
-              <Link href="/docs" className="hover:text-emerald-400 transition-colors">ইন্টিগ্রেশন ডকস</Link>
+              <Link href="/download" className="text-[#66B3FF] hover:text-white font-bold transition-colors">মোবাইল অ্যাপ APK</Link>
+              <Link href="#pricing" className="hover:text-[#66B3FF] transition-colors">প্রাইসিং প্যাকেজ</Link>
+              <Link href="/dashboard" className="hover:text-[#66B3FF] transition-colors">মার্চেন্ট ড্যাশবোর্ড</Link>
+              <Link href="/docs" className="hover:text-[#66B3FF] transition-colors">ইন্টিগ্রেশন ডকস</Link>
               {supportInfo.phone && (
-                <a href={`tel:${supportInfo.phone}`} className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white transition-colors">
+                <a href={`tel:${supportInfo.phone}`} className="inline-flex items-center gap-1.5 text-[#E6F3FF] hover:text-white transition-colors">
                   <PhoneCall className="w-3.5 h-3.5" />
                   <span>{supportInfo.phone}</span>
                 </a>
               )}
               {supportInfo.email && (
-                <a href={`mailto:${supportInfo.email}`} className="inline-flex items-center gap-1.5 hover:text-emerald-300 transition-colors">
+                <a href={`mailto:${supportInfo.email}`} className="inline-flex items-center gap-1.5 hover:text-[#66B3FF] transition-colors">
                   <Mail className="w-3.5 h-3.5" />
                   <span>{supportInfo.email}</span>
                 </a>
@@ -600,7 +600,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
             <div className="flex flex-wrap items-center gap-6 font-medium">
               <Link href="/privacy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
               <Link href="/terms" className="hover:text-slate-300 transition-colors">Terms of Service</Link>

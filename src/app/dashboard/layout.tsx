@@ -127,24 +127,24 @@ export default function DashboardLayout({
 
   if (!authChecked || !merchant) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
-        <div className="w-9 h-9 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#07142B] flex flex-col items-center justify-center text-white gap-3">
+        <div className="w-9 h-9 border-2 border-[#0077FF]/30 border-t-[#0077FF] rounded-full animate-spin" />
         <p className="text-sm text-slate-300 font-medium">অ্যাকাউন্ট যাচাই করা হচ্ছে...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#F4F9FF] flex flex-col md:flex-row">
       
       {/* Mobile Header */}
-      <header className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 border-b border-slate-800 shadow-sm">
+      <header className="md:hidden bg-[#0B1E3F] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 border-b border-[#163163] shadow-sm">
         <Link href="/" className="flex items-center gap-2">
           <BrandLogo variant="dark" size="sm" showSubtitle={false} />
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-[11px] border border-slate-700">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#132C58] text-[11px] border border-[#1E3F7A]">
             <span className={`w-2 h-2 rounded-full ${onlineDevices > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
             <span className={onlineDevices > 0 ? 'text-emerald-300 font-bold' : 'text-slate-400'}>
               {onlineDevices > 0 ? `${onlineDevices} অনলাইন` : 'অফলাইন'}
@@ -153,7 +153,7 @@ export default function DashboardLayout({
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-[#132C58] transition-colors"
             aria-label="Toggle navigation drawer"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -165,44 +165,44 @@ export default function DashboardLayout({
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-40 md:hidden transition-opacity"
+          className="fixed inset-0 bg-[#07142B]/75 backdrop-blur-sm z-40 md:hidden transition-opacity"
         />
       )}
 
       {/* Sidebar Navigation (Desktop Fixed / Mobile Slide-in Drawer) */}
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 text-slate-300 border-r border-slate-800 flex flex-col justify-between overflow-y-auto transform transition-transform duration-300 ease-in-out
+        fixed inset-y-0 left-0 z-50 w-72 bg-[#0B1E3F] text-slate-200 border-r border-[#163163] flex flex-col justify-between overflow-y-auto transform transition-transform duration-300 ease-in-out
         ${mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
         md:translate-x-0 md:static md:w-72 md:min-h-screen md:flex-shrink-0 md:shadow-none
       `}>
         <div>
           {/* Mobile Drawer Header with Close Button */}
-          <div className="p-4 border-b border-slate-800 flex md:hidden items-center justify-between">
+          <div className="p-4 border-b border-[#163163] flex md:hidden items-center justify-between">
             <BrandLogo variant="dark" size="sm" showSubtitle={false} />
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-[#132C58] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Desktop Logo Brand */}
-          <div className="p-6 border-b border-slate-800 hidden md:flex items-center justify-between">
+          <div className="p-6 border-b border-[#163163] hidden md:flex items-center justify-between">
             <Link href="/" className="group">
               <BrandLogo variant="dark" size="md" />
             </Link>
           </div>
 
           {/* Device Heartbeat Indicator Banner */}
-          <div className="mx-4 my-4 p-3 rounded-2xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-between text-xs">
+          <div className="mx-4 my-4 p-3 rounded-2xl bg-[#102954] border border-[#1E3F7A] flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               {onlineDevices > 0 ? (
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></div>
               ) : (
                 <div className="w-2.5 h-2.5 rounded-full bg-rose-500"></div>
               )}
-              <span className="text-slate-300 font-medium">মোবাইল অ্যাপ সিঙ্ক:</span>
+              <span className="text-slate-200 font-medium">মোবাইল অ্যাপ সিঙ্ক:</span>
             </div>
             <span className={`font-bold ${onlineDevices > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
               {onlineDevices > 0 ? 'চালু আছে' : 'অফলাইন'}
@@ -214,24 +214,15 @@ export default function DashboardLayout({
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
-              if (!authChecked || !merchant) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
-        <div className="w-9 h-9 border-2 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin" />
-        <p className="text-sm text-slate-300 font-medium">অ্যাকাউন্ট যাচাই করা হচ্ছে...</p>
-      </div>
-    );
-  }
-
-  return (
+              return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center justify-between px-4 py-3 rounded-xl font-semibold text-sm transition-all ${
                     isActive
-                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
-                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                      ? 'bg-[#0077FF] text-white shadow-md shadow-[#0077FF]/30'
+                      : 'text-slate-300 hover:bg-[#132C58] hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -250,19 +241,19 @@ export default function DashboardLayout({
         </div>
 
         {/* Logged in Merchant Info & Logout */}
-        <div className="p-3 mx-4 mb-2 rounded-2xl bg-slate-800/80 border border-slate-700/80">
+        <div className="p-3 mx-4 mb-2 rounded-2xl bg-[#102954] border border-[#1E3F7A]">
           <div className="flex items-center gap-2.5 mb-2.5">
-            <div className="w-8 h-8 rounded-full bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 font-bold text-xs flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#0077FF]/25 border border-[#0077FF]/40 text-[#E6F3FF] font-bold text-xs flex items-center justify-center flex-shrink-0">
               {merchant?.name ? merchant.name.charAt(0).toUpperCase() : 'M'}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-white truncate">{merchant?.name || 'মার্চেন্ট'}</p>
-              <p className="text-[10px] text-slate-400 truncate">{merchant?.email || ''}</p>
+              <p className="text-[10px] text-slate-300 truncate">{merchant?.email || ''}</p>
             </div>
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-medium transition-colors border border-rose-500/20"
+            className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-medium transition-colors border border-rose-500/25"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>লগআউট</span>
@@ -270,15 +261,15 @@ export default function DashboardLayout({
         </div>
 
         {/* Footer info */}
-        <div className="p-4 border-t border-slate-800 text-xs text-slate-500 space-y-2">
+        <div className="p-4 border-t border-[#163163] text-xs text-slate-400 space-y-2">
           <div className="flex items-center justify-between">
             <span>সিস্টেম সংস্করণ</span>
-            <span className="font-mono text-emerald-400 font-bold">v2.0 (Supabase Ready)</span>
+            <span className="font-mono text-[#66B3FF] font-bold">v2.0 (Supabase Ready)</span>
           </div>
           <div className="flex items-center justify-between pt-1">
             <Link
               href="/"
-              className="flex items-center gap-1.5 text-slate-400 hover:text-emerald-400 transition-colors"
+              className="flex items-center gap-1.5 text-slate-300 hover:text-[#66B3FF] transition-colors"
             >
               <span>ওয়েবসাইট দেখুন</span>
               <ExternalLink className="w-3.5 h-3.5" />

@@ -61,7 +61,7 @@ export default function DashboardOverviewPage() {
       {/* Top Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1E3F] tracking-tight">
             মার্চেন্ট ড্যাশবোর্ড
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -72,7 +72,7 @@ export default function DashboardOverviewPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard/brands"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0077FF] hover:bg-[#0062D6] text-white text-xs sm:text-sm font-bold shadow-sm shadow-[#0077FF]/25 transition-colors"
           >
             <Store className="w-4 h-4" />
             <span>নম্বর ও QR সেট করুন</span>
@@ -117,7 +117,7 @@ export default function DashboardOverviewPage() {
         <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-1 sm:space-y-2">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate">মোট সংগৃহীত</span>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#E6F3FF] text-[#0077FF] flex items-center justify-center flex-shrink-0">
               <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>

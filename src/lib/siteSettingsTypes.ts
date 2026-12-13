@@ -189,10 +189,10 @@ export const defaultPlatformPaymentApi: PlatformPaymentApiConfig = {
 };
 
 export const defaultSiteSettings: SiteSettings = {
-  logo_url: '/logo.svg',
-  logo_dark_url: '/logo-dark.svg',
-  logo_height: 42,
-  favicon_url: '/logo.svg',
+  logo_url: '/logo.png',
+  logo_dark_url: '/logo-dark.png',
+  logo_height: 40,
+  favicon_url: '/logo-icon.png',
   brand_name: 'নির্ভর পে (Nirvor Pay)',
   support_phone: '',
   support_whatsapp: '',

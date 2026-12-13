@@ -11,8 +11,8 @@
 
 body {
   font-family: var(--font-bangla), var(--font-english);
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #F4F9FF;
+  color: #0B1E3F;
 }
 
 /* Custom modern scrollbars */
@@ -21,14 +21,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #E6F3FF;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #99CCFF;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #0077FF;
 }
 
 .bangla-text {
@@ -42,15 +42,15 @@ body {
 @keyframes pulse-ring {
   0% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    box-shadow: 0 0 0 0 rgba(0, 119, 255, 0.7);
   }
   70% {
     transform: scale(1);
-    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 10px rgba(0, 119, 255, 0);
   }
   100% {
     transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 0 rgba(0, 119, 255, 0);
   }
 }
 

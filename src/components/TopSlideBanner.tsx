@@ -14,21 +14,21 @@ const THEME_STYLES: Record<
   { wrapper: string; badge: string; cta: string; dotActive: string }
 > = {
   emerald: {
-    wrapper: 'bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white',
-    badge: 'bg-white/20 text-emerald-50 border border-white/25',
-    cta: 'bg-white text-emerald-800 hover:bg-emerald-50',
+    wrapper: 'bg-gradient-to-r from-[#0B1E3F] via-[#0F3168] to-[#0077FF] text-white',
+    badge: 'bg-white/20 text-[#E6F3FF] border border-white/25',
+    cta: 'bg-white text-[#0B1E3F] hover:bg-[#E6F3FF]',
     dotActive: 'bg-white w-4',
   },
   indigo: {
-    wrapper: 'bg-gradient-to-r from-indigo-700 via-blue-700 to-violet-800 text-white',
-    badge: 'bg-white/20 text-indigo-50 border border-white/25',
-    cta: 'bg-white text-indigo-800 hover:bg-indigo-50',
-    dotActive: 'bg-white w-4',
+    wrapper: 'bg-gradient-to-r from-[#07142B] via-[#0B1E3F] to-[#0062D6] text-white',
+    badge: 'bg-[#0077FF]/25 text-[#E6F3FF] border border-[#66B3FF]/35',
+    cta: 'bg-[#0077FF] text-white hover:bg-[#0062D6]',
+    dotActive: 'bg-[#66B3FF] w-4',
   },
   amber: {
     wrapper: 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 text-white',
-    badge: 'bg-slate-950/25 text-amber-50 border border-white/25',
-    cta: 'bg-slate-950 text-white hover:bg-slate-900',
+    badge: 'bg-[#0B1E3F]/30 text-amber-50 border border-white/25',
+    cta: 'bg-[#0B1E3F] text-white hover:bg-[#07142B]',
     dotActive: 'bg-white w-4',
   },
   rose: {
@@ -38,10 +38,10 @@ const THEME_STYLES: Record<
     dotActive: 'bg-white w-4',
   },
   slate: {
-    wrapper: 'bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white',
-    badge: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30',
-    cta: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400',
-    dotActive: 'bg-emerald-400 w-4',
+    wrapper: 'bg-gradient-to-r from-[#0B1E3F] via-[#132E5C] to-[#0B1E3F] text-white',
+    badge: 'bg-[#0077FF]/20 text-[#E6F3FF] border border-[#0077FF]/40',
+    cta: 'bg-[#0077FF] text-white hover:bg-[#0062D6]',
+    dotActive: 'bg-[#0077FF] w-4',
   },
 };
 

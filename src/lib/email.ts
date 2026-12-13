@@ -51,7 +51,7 @@ export function buildBroadcastEmailHtml(params: {
   const ctaHtml =
     safeCtaUrl && safeCtaText
       ? `<div style="margin:24px 0 8px;text-align:center;">
-          <a href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:linear-gradient(135deg,#059669,#0d9488);color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 26px;border-radius:12px;">
+          <a href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:linear-gradient(135deg,#0B1E3F,#0077FF);color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 26px;border-radius:12px;">
             ${safeCtaText}
           </a>
         </div>`
@@ -67,9 +67,9 @@ export function buildBroadcastEmailHtml(params: {
 </head>
 <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="max-width:580px;margin:32px auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 6px 24px rgba(15,23,42,0.06);">
-    <div style="background:linear-gradient(135deg,#059669,#0f766e);padding:24px 28px;text-align:center;">
+    <div style="background:linear-gradient(135deg,#0B1E3F,#0077FF);padding:24px 28px;text-align:center;">
       <h1 style="margin:0;color:#ffffff;font-size:21px;font-weight:800;letter-spacing:-0.3px;">নির্ভর পে (Nirvor Pay)</h1>
-      <p style="margin:6px 0 0;color:#d1fae5;font-size:12px;">অফিসিয়াল মার্চেন্ট নোটিশ ও আপডেট</p>
+      <p style="margin:6px 0 0;color:#E6F3FF;font-size:12px;">অফিসিয়াল মার্চেন্ট নোটিশ ও আপডেট</p>
     </div>
     <div style="padding:28px;">
       <p style="margin:0 0 16px;color:#0f172a;font-size:15px;font-weight:700;">আসসালামু আলাইকুম, ${safeName}</p>
@@ -254,17 +254,17 @@ async function sendOtpEmail(params: {
 </head>
 <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="max-width:520px;margin:32px auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 20px rgba(15,23,42,0.06);">
-    <div style="background:linear-gradient(135deg,#059669,#0d9488);padding:24px 28px;text-align:center;">
+    <div style="background:linear-gradient(135deg,#0B1E3F,#0077FF);padding:24px 28px;text-align:center;">
       <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-0.3px;">নির্ভর পে (Nirvor Pay)</h1>
-      <p style="margin:6px 0 0;color:#d1fae5;font-size:13px;">${escapeHtml(params.subtitle)}</p>
+      <p style="margin:6px 0 0;color:#E6F3FF;font-size:13px;">${escapeHtml(params.subtitle)}</p>
     </div>
     <div style="padding:28px;">
-      <p style="margin:0 0 12px;color:#0f172a;font-size:15px;font-weight:600;">আসসালামু আলাইকুম, ${safeName}</p>
+      <p style="margin:0 0 12px;color:#0B1E3F;font-size:15px;font-weight:600;">আসসালামু আলাইকুম, ${safeName}</p>
       <p style="margin:0 0 22px;color:#475569;font-size:14px;line-height:1.6;">
         ${escapeHtml(params.introText)}
       </p>
-      <div style="background:#f8fafc;border:2px dashed #10b981;border-radius:14px;padding:18px;text-align:center;margin-bottom:22px;">
-        <span style="font-family:'Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:8px;color:#059669;">${escapeHtml(params.otpCode)}</span>
+      <div style="background:#E6F3FF;border:2px dashed #0077FF;border-radius:14px;padding:18px;text-align:center;margin-bottom:22px;">
+        <span style="font-family:'Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:8px;color:#0B1E3F;">${escapeHtml(params.otpCode)}</span>
       </div>
       <p style="margin:0 0 8px;color:#64748b;font-size:12px;">
         • এই কোডটি আগামী <strong>১০ মিনিট</strong> পর্যন্ত কার্যকর থাকবে।

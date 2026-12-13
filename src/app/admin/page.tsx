@@ -1061,15 +1061,15 @@ export default function SuperAdminPage() {
   const activeMenuLabel = sidebarItems.find((i) => i.id === activeTab)?.label || 'সুপার অ্যাডমিন';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-white flex">
+    <div className="min-h-screen bg-[#07142B] text-slate-100 selection:bg-[#0077FF] selection:text-white flex">
 
       {/* Desktop Fixed Left Sidebar Menu Bar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-slate-900 border-r border-slate-800 z-40">
-        <div className="p-6 border-b border-slate-800 flex items-center justify-between gap-2">
+      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-[#0B1E3F] border-r border-[#163163] z-40">
+        <div className="p-6 border-b border-[#163163] flex items-center justify-between gap-2">
           <Link href="/" className="group">
             <BrandLogo variant="dark" size="sm" />
           </Link>
-          <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
+          <span className="text-[10px] font-black uppercase px-2 py-1 rounded-full bg-[#0077FF]/20 text-[#E6F3FF] border border-[#0077FF]/40 shrink-0">
             Admin
           </span>
         </div>
@@ -1085,8 +1085,8 @@ export default function SuperAdminPage() {
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
                   isActive
-                    ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-950/50'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                    ? 'bg-[#0077FF] text-white shadow-lg shadow-[#0077FF]/25'
+                    : 'text-slate-300 hover:text-white hover:bg-[#102954]'
                 }`}
               >
                 <span className="flex items-center gap-3 truncate">
@@ -1096,7 +1096,7 @@ export default function SuperAdminPage() {
                 {item.badge !== undefined && (
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'
+                      isActive ? 'bg-white/20 text-white' : 'bg-[#102954] text-slate-200'
                     }`}
                   >
                     {item.badge}
@@ -1107,19 +1107,19 @@ export default function SuperAdminPage() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800 space-y-2">
+        <div className="p-4 border-t border-[#163163] space-y-2">
           <Link
             href="/"
             target="_blank"
-            className="w-full px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold flex items-center justify-between transition-colors"
+            className="w-full px-4 py-2.5 rounded-xl bg-[#07142B] hover:bg-[#102954] text-slate-200 border border-[#1E3F7A] text-xs font-bold flex items-center justify-between transition-colors"
           >
             <span>লাইভ হোমপেজ দেখুন</span>
-            <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#66B3FF]" />
           </Link>
 
           <Link
             href="/dashboard"
-            className="w-full px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold flex items-center justify-between transition-colors"
+            className="w-full px-4 py-2.5 rounded-xl bg-[#07142B] hover:bg-[#102954] text-slate-200 border border-[#1E3F7A] text-xs font-bold flex items-center justify-between transition-colors"
           >
             <span>মার্চেন্ট প্যানেল</span>
             <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
@@ -1139,19 +1139,19 @@ export default function SuperAdminPage() {
       {/* Mobile Sidebar Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 flex flex-col z-10 h-full">
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+          <div className="fixed inset-0 bg-[#07142B]/80 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative w-72 max-w-[85vw] bg-[#0B1E3F] border-r border-[#163163] flex flex-col z-10 h-full">
+            <div className="p-5 border-b border-[#163163] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BrandLogo variant="dark" size="sm" />
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#0077FF]/20 text-[#E6F3FF]">
                   Admin
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-xl bg-slate-800 text-slate-300"
+                className="p-2 rounded-xl bg-[#102954] text-slate-300"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1171,8 +1171,8 @@ export default function SuperAdminPage() {
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
                       isActive
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                        ? 'bg-[#0077FF] text-white'
+                        : 'text-slate-300 hover:text-white hover:bg-[#102954]'
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -1215,7 +1215,7 @@ export default function SuperAdminPage() {
       <div className="flex-1 lg:pl-72 flex flex-col min-w-0">
 
         {/* Sticky Top Action Bar */}
-        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30 px-4 sm:px-8 py-4">
+        <header className="border-b border-[#163163] bg-[#0B1E3F]/85 backdrop-blur sticky top-0 z-30 px-4 sm:px-8 py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
