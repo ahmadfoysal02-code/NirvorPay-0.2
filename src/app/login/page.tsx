@@ -210,7 +210,7 @@ export default function LoginPage() {
                     <input
                       type="email"
                       required
-                      placeholder="merchant@example.com"
+                      placeholder="mer******@example.com"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       className="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
@@ -294,7 +294,7 @@ export default function LoginPage() {
                 <input
                   type="text"
                   required
-                  placeholder="01711223344 বা merchant@example.com"
+                  placeholder="017******** বা mer******@example.com"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   autoCapitalize="none"

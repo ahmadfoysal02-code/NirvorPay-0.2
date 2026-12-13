@@ -212,7 +212,7 @@ export default function SignupPage() {
                   <input
                     type="email"
                     required
-                    placeholder="name@example.com"
+                    placeholder="mer******@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     autoCapitalize="none"
@@ -235,7 +235,7 @@ export default function SignupPage() {
                   <input
                     type="tel"
                     required
-                    placeholder="01711223344"
+                    placeholder="017********"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
