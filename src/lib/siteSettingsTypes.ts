@@ -83,8 +83,8 @@ export const defaultBannerSlides: BannerSlide[] = [
   },
   {
     id: 'slide_2',
-    badge: 'অ্যাপ v2.2',
-    title: 'অ্যান্ড্রয়েড অটো-সিঙ্ক অ্যাপ v2.2 এখন লাইভ — Google Play Protect Safe ও ১-ক্লিক অটো আপডেট সুবিধা!',
+    badge: 'অ্যাপ v2.3',
+    title: 'অ্যান্ড্রয়েড অটো-সিঙ্ক অ্যাপ v2.3 এখন লাইভ — নতুন লোগো, ব্র্যান্ড থিম ও ১-ক্লিক অটো আপডেট সুবিধা!',
     cta_text: 'APK ডাউনলোড',
     cta_link: '/download',
     theme: 'indigo',
@@ -112,7 +112,7 @@ export const defaultImageBannerSlides: ImageBannerSlide[] = [
   {
     id: 'img_slide_2',
     image_url: '/banners/slide-2.svg',
-    title: 'নির্ভর পে অ্যান্ড্রয়েড অ্যাপ v2.2 ডাউনলোড করুন',
+    title: 'নির্ভর পে অ্যান্ড্রয়েড অ্যাপ v2.3 ডাউনলোড করুন',
     link_url: '/download',
     is_active: true,
   },

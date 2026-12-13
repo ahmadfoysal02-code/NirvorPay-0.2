@@ -53,7 +53,7 @@ export default function DownloadAppPage() {
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6F3FF] text-[#0B1E3F] text-xs font-semibold border border-[#B8DCFF]">
             <Sparkles className="w-4 h-4 text-[#0077FF]" />
-            <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v2.2.0 (Play Protect Safe)</span>
+            <span>অফিসিয়াল মার্চেন্ট অ্যাপ রিলিজ • v2.3.0 (Play Protect Safe)</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0B1E3F] tracking-tight leading-[1.2]">
@@ -68,11 +68,11 @@ export default function DownloadAppPage() {
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
             <a
               href="/app-release.apk"
-              download="nirvorpay-sync-v2.2.0.apk"
+              download="nirvorpay-sync-v2.3.0.apk"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-[#0077FF] hover:bg-[#0062D6] text-white font-extrabold text-base px-8 py-4 rounded-2xl shadow-xl shadow-[#0077FF]/30 transition-all hover:-translate-y-0.5 group"
             >
               <Download className="w-5 h-5 group-hover:translate-y-0.5 transition-transform" />
-              <span>APK ডাউনলোড করুন (v2.2.0)</span>
+              <span>APK ডাউনলোড করুন (v2.3.0)</span>
             </a>
 
             <Link
@@ -86,7 +86,7 @@ export default function DownloadAppPage() {
 
           {/* App Specs */}
           <div className="flex flex-wrap items-center justify-center gap-6 pt-4 text-xs font-medium text-slate-500">
-            <span>📦 ফাইল সাইজ: <strong>৪.৬ MB</strong></span>
+            <span>📦 ফাইল সাইজ: <strong>৪.৮ MB</strong></span>
             <span>📱 সাপোর্ট: <strong>Android 8.0 বা তদূর্ধ্ব</strong></span>
             <span>🛡️ সুরক্ষা: <strong>SMS পারমিশন মুক্ত • রিলিজ সাইনড</strong></span>
             <span>⚡ ব্যাটারি ড্রেন: <strong>১% এরও কম (Optimized)</strong></span>

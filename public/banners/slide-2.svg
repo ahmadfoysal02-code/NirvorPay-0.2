@@ -10,7 +10,7 @@
   <circle cx="1220" cy="280" r="240" fill="#0077FF" fill-opacity="0.28"/>
   <circle cx="1320" cy="40" r="140" fill="#E6F3FF" fill-opacity="0.14"/>
   <rect x="86" y="64" width="240" height="34" rx="17" fill="#0077FF" fill-opacity="0.25" stroke="#99CCFF" stroke-opacity="0.5"/>
-  <text x="206" y="86" text-anchor="middle" fill="#E6F3FF" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="14" font-weight="700">Nirvor Pay Sync v2.2.0</text>
+  <text x="206" y="86" text-anchor="middle" fill="#E6F3FF" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="14" font-weight="700">Nirvor Pay Sync v2.3.0</text>
   <text x="86" y="160" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="44" font-weight="800">নতুন স্মার্ট অ্যান্ড্রয়েড অ্যাপ</text>
   <text x="86" y="216" fill="#66B3FF" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="40" font-weight="800">Play Protect Safe ও অটো-আপডেট</text>
   <text x="86" y="266" fill="#E6F3FF" font-family="system-ui, -apple-system, 'Noto Sans Bengali', sans-serif" font-size="20" font-weight="500">SMS পারমিশন ছাড়াই নিরাপদ নোটিফিকেশন সিঙ্ক — ৩ সেকেন্ডের মধ্যে পেমেন্ট ম্যাচিং</text>
