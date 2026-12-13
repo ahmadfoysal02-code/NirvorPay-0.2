@@ -2224,7 +2224,7 @@ export default function SuperAdminPage() {
                     <label className="block text-slate-400 font-semibold mb-1">অথবা ফেভিকন আইকনের URL:</label>
                     <input
                       type="text"
-                      placeholder="/logo.svg অথবা https://yourdomain.com/favicon.png"
+                      placeholder="/logo-icon.png অথবা https://yourdomain.com/favicon.png"
                       value={brandSettings.favicon_url || ''}
                       onChange={(e) => setBrandSettings(prev => ({ ...prev, favicon_url: e.target.value }))}
                       className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-white font-mono text-xs focus:outline-none focus:border-amber-500"
@@ -2381,7 +2381,7 @@ export default function SuperAdminPage() {
                   <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
                     <div className="inline-flex items-center gap-2.5 bg-slate-900 border border-slate-700 rounded-t-xl px-3.5 py-2 text-xs font-semibold text-white">
                       <img
-                        src={brandSettings.favicon_url || '/logo.svg'}
+                        src={brandSettings.favicon_url || '/logo-icon.png'}
                         alt="Tab Icon"
                         className="w-4 h-4 rounded object-contain bg-white/90 p-0.5"
                       />
