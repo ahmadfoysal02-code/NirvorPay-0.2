@@ -16,7 +16,11 @@ export function sanitizeEmailCtaUrl(rawUrl?: string): string {
   const trimmed = String(rawUrl || '').trim();
   if (!trimmed) return '';
   if (trimmed.startsWith('/')) {
-    const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://nirvorpay.xyz').replace(/\/$/, '');
+    const rawBase = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || '').trim();
+    const base = (!rawBase || /localhost|127\.0\.0\.1/i.test(rawBase)
+      ? 'https://nirvorpay.xyz'
+      : rawBase
+    ).replace(/\/$/, '');
     return `${base}${trimmed}`;
   }
   if (/^https?:\/\//i.test(trimmed)) {

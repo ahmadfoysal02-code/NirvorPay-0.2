@@ -354,8 +354,8 @@ else:
             <div className="bg-slate-900 text-white rounded-2xl p-5 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <span className="text-xs text-slate-400 font-mono uppercase tracking-wider block">API Base URL</span>
-                <span className="text-emerald-400 font-mono font-bold text-base sm:text-lg">
-                  http://localhost:3000/api/v1
+                <span className="text-[#3399FF] font-mono font-bold text-base sm:text-lg">
+                  https://nirvorpay.xyz/api/v1
                 </span>
               </div>
               <div className="flex items-center gap-2">
