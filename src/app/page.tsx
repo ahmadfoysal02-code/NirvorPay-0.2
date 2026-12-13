@@ -84,7 +84,7 @@ export default function LandingPage() {
 
       {/* Navigation Bar */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-[#B8DCFF]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.5rem] flex items-center justify-between">
           <Link href="/" className="group flex-shrink-0">
             <BrandLogo variant="light" size="md" />
           </Link>

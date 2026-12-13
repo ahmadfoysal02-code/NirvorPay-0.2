@@ -25,21 +25,21 @@ export default function DownloadAppPage() {
       
       {/* Navigation */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-[#B8DCFF]/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[4.5rem] flex items-center justify-between gap-2">
           <Link href="/" className="group flex-shrink-0">
             <BrandLogo variant="light" size="md" />
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             <Link 
               href="/"
-              className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#0077FF] transition-colors px-2.5 py-1.5 rounded-lg"
+              className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#0077FF] transition-colors px-2.5 py-1.5 rounded-lg whitespace-nowrap"
             >
               হোম
             </Link>
             <Link 
               href="/dashboard"
-              className="text-xs sm:text-sm font-bold text-white bg-[#0077FF] hover:bg-[#0062D6] transition-all px-3.5 py-2 rounded-xl shadow-sm"
+              className="text-xs sm:text-sm font-bold text-white bg-[#0077FF] hover:bg-[#0062D6] transition-all px-3.5 py-2 rounded-xl shadow-sm whitespace-nowrap"
             >
               ড্যাশবোর্ড
             </Link>

@@ -17,15 +17,19 @@ export interface ImageSlideBannerProps {
 }
 
 export default function ImageSlideBanner({ overrideConfig }: ImageSlideBannerProps) {
-  const [enabled, setEnabled] = useState<boolean>(defaultSiteSettings.image_banner_enabled);
+  const [hasLoaded, setHasLoaded] = useState<boolean>(Boolean(overrideConfig));
+  const [enabled, setEnabled] = useState<boolean>(false);
   const [intervalMs, setIntervalMs] = useState<number>(defaultSiteSettings.image_banner_interval_ms);
-  const [slides, setSlides] = useState<ImageBannerSlide[]>(defaultSiteSettings.image_banner_slides);
+  const [slides, setSlides] = useState<ImageBannerSlide[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
-    if (overrideConfig) return;
+    if (overrideConfig) {
+      setHasLoaded(true);
+      return;
+    }
 
     let active = true;
     const loadBanner = async () => {
@@ -35,12 +39,14 @@ export default function ImageSlideBanner({ overrideConfig }: ImageSlideBannerPro
         if (active && json?.success && json?.settings) {
           setEnabled(json.settings.image_banner_enabled !== false);
           setIntervalMs(Number(json.settings.image_banner_interval_ms || 4500));
-          if (Array.isArray(json.settings.image_banner_slides)) {
-            setSlides(json.settings.image_banner_slides);
-          }
+          setSlides(Array.isArray(json.settings.image_banner_slides) ? json.settings.image_banner_slides : []);
         }
       } catch {
-        // Fallback to default slides silently
+        // Keep empty state on error rather than rendering hardcoded fallback slides
+      } finally {
+        if (active) {
+          setHasLoaded(true);
+        }
       }
     };
 
@@ -49,6 +55,7 @@ export default function ImageSlideBanner({ overrideConfig }: ImageSlideBannerPro
     const handleSettingsUpdated = (e: any) => {
       const s = e?.detail;
       if (s) {
+        setHasLoaded(true);
         setEnabled(s.image_banner_enabled !== false);
         setIntervalMs(Number(s.image_banner_interval_ms || 4500));
         if (Array.isArray(s.image_banner_slides)) {
@@ -85,7 +92,7 @@ export default function ImageSlideBanner({ overrideConfig }: ImageSlideBannerPro
     return () => clearInterval(timer);
   }, [effectiveEnabled, activeSlides.length, effectiveInterval, isPaused]);
 
-  if (!effectiveEnabled || activeSlides.length === 0) {
+  if (!hasLoaded || !effectiveEnabled || activeSlides.length === 0) {
     return null;
   }
 
@@ -197,7 +204,7 @@ export default function ImageSlideBanner({ overrideConfig }: ImageSlideBannerPro
                     onClick={() => setCurrentIndex(idx)}
                     aria-label={`Banner slide ${idx + 1}`}
                     className={`h-2 rounded-full transition-all ${
-                      idx === safeIndex ? 'w-6 bg-emerald-400' : 'w-2 bg-white/60 hover:bg-white'
+                      idx === safeIndex ? 'w-6 bg-[#0077FF]' : 'w-2 bg-white/60 hover:bg-white'
                     }`}
                   />
                 ))}

@@ -6,16 +6,16 @@ import { ShieldCheck, Lock, CheckCircle2, ArrowLeft, Mail } from 'lucide-react';
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#F4F9FF] text-[#0B1E3F]">
       
       {/* Header */}
-      <header className="bg-white border-b border-slate-200 py-4 px-4 sm:px-8 sticky top-0 z-40 backdrop-blur">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-slate-800 hover:text-emerald-600 font-bold text-sm">
-            <ArrowLeft className="w-4 h-4" />
+      <header className="bg-white/95 border-b border-[#B8DCFF]/60 py-4 px-4 sm:px-8 sticky top-0 z-40 backdrop-blur">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 text-[#0B1E3F] hover:text-[#0077FF] font-bold text-xs sm:text-sm whitespace-nowrap transition-colors">
+            <ArrowLeft className="w-4 h-4 flex-shrink-0" />
             <span>মূল ওয়েবসাইটে ফিরুন</span>
           </Link>
-          <span className="font-bold text-slate-900">নির্ভর পে • গোপনীয়তা নীতি</span>
+          <span className="font-bold text-xs sm:text-sm text-[#0B1E3F] truncate">নির্ভর পে • গোপনীয়তা নীতি</span>
         </div>
       </header>
 
@@ -24,8 +24,8 @@ export default function PrivacyPolicyPage() {
         <div className="bg-white rounded-3xl p-6 sm:p-12 border border-slate-200 shadow-sm space-y-8">
           
           <div className="border-b border-slate-100 pb-6 space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-              <Lock className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E6F3FF] text-[#0B1E3F] text-xs font-semibold border border-[#B8DCFF]">
+              <Lock className="w-3.5 h-3.5 text-[#0077FF]" />
               <span>সর্বশেষ আপডেট: ২০ নভেম্বর ২০২৬</span>
             </div>
             <h1 className="text-3xl font-extrabold text-slate-950 tracking-tight">
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 1 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+              <span className="w-2 h-2 rounded-full bg-[#0077FF]"></span>
               <span>১. আমরা কী কী তথ্য সংগ্রহ করি?</span>
             </h2>
             <div className="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2">
@@ -52,20 +52,20 @@ export default function PrivacyPolicyPage() {
             </div>
           </section>
 
-          {/* Section 2: SMS Permissions (Crucial) */}
-          <section className="space-y-3 bg-emerald-50/70 p-6 rounded-2xl border border-emerald-200">
-            <h2 className="text-lg font-bold text-emerald-950 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-              <span>২. অ্যান্ড্রয়েড এসএমএস পারমিশনের ব্যবহার (স্বচ্ছতা ও অঙ্গীকার)</span>
+          {/* Section 2: Notification Access (Play Protect Safe) */}
+          <section className="space-y-3 bg-[#E6F3FF]/70 p-6 rounded-2xl border border-[#B8DCFF]">
+            <h2 className="text-lg font-bold text-[#0B1E3F] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#0077FF]" />
+              <span>২. অ্যান্ড্রয়েড নোটিফিকেশন অ্যাক্সেসের ব্যবহার (SMS পারমিশন মুক্ত)</span>
             </h2>
-            <div className="text-xs sm:text-sm text-emerald-950 leading-relaxed space-y-2">
+            <div className="text-xs sm:text-sm text-[#0B1E3F] leading-relaxed space-y-2">
               <p>
-                নির্ভর পে অ্যান্ড্রয়েড অ্যাপটি চালু রাখার জন্য ফোনে <strong>RECEIVE_SMS</strong> এবং <strong>READ_SMS</strong> পারমিশন প্রয়োজন হয়। আমরা কঠোরভাবে অঙ্গীকার করছি:
+                নির্ভর পে অ্যান্ড্রয়েড অ্যাপে কোনো <strong>READ_SMS</strong> বা <strong>RECEIVE_SMS</strong> পারমিশন চাওয়া হয় না; এটি শুধুমাত্র নিরাপদ <strong>Notification Listener</strong> অ্যাক্সেস ব্যবহার করে। আমরা কঠোরভাবে অঙ্গীকার করছি:
               </p>
               <ul className="list-disc pl-5 space-y-1.5 font-medium">
-                <li>অ্যাপটি শুধুমাত্র টেলিকম ও এমএফএস প্রেরক যেমন <strong>bKash (16247), Nagad (16167), Rocket (16216), এবং Upay (16268)</strong> এর এসএমএস প্রসেস করে।</li>
+                <li>অ্যাপটি শুধুমাত্র অফিসিয়াল এমএফএস ও এসএমএস নোটিফিকেশন যেমন <strong>bKash (16247), Nagad (16167), Rocket (16216), এবং Upay (16268)</strong> থেকে আসা পেমেন্ট কনফার্মেশন নোটিফিকেশন প্রসেস করে।</li>
                 <li>আপনার ফোনের কোনো <strong>ব্যক্তিগত মেসেজ, চ্যাট, কনট্যাক্ট লিস্ট বা ওটিপি (OTP)</strong> অ্যাপ কখনোই পড়ে না বা সার্ভারে পাঠায় না।</li>
-                <li>সংগৃহীত এসএমএস ডেটা কেবল সংশ্লিষ্ট মার্চেন্টের অর্ডারের সাথে TrxID ম্যাচ করার পর সুরক্ষিতভাবে এনক্রিপ্ট করে রাখা হয়।</li>
+                <li>সংগৃহীত পেমেন্ট নোটিফিকেশন কেবল সংশ্লিষ্ট মার্চেন্টের অর্ডারের সাথে TrxID ম্যাচ করার পর সুরক্ষিতভাবে সংরক্ষণ করা হয়।</li>
               </ul>
             </div>
           </section>
@@ -73,7 +73,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 3 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+              <span className="w-2 h-2 rounded-full bg-[#0077FF]"></span>
               <span>৩. তথ্যের নিরাপত্তা ও এনক্রিপশন</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -84,7 +84,7 @@ export default function PrivacyPolicyPage() {
           {/* Section 4 */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
+              <span className="w-2 h-2 rounded-full bg-[#0077FF]"></span>
               <span>৪. ৩য় পক্ষের সাথে তথ্য ভাগাভাগি</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -100,7 +100,7 @@ export default function PrivacyPolicyPage() {
             </div>
             <a
               href="mailto:support@nirvorpay.xyz"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-emerald-700 px-4 py-2.5 rounded-xl transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[#0B1E3F] hover:bg-[#0077FF] px-4 py-2.5 rounded-xl transition-colors"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>support@nirvorpay.xyz</span>

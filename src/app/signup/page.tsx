@@ -195,7 +195,7 @@ export default function SignupPage() {
                     placeholder="যেমন: তানভীর আহমেদ"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                    className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                   />
                 </div>
               </div>
@@ -218,7 +218,7 @@ export default function SignupPage() {
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                    className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                   />
                 </div>
               </div>
@@ -238,7 +238,7 @@ export default function SignupPage() {
                     placeholder="017********"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                    className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                   />
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function SignupPage() {
                     placeholder="যেমন: প্রিয় শপ বা গ্যাজেট মার্ট"
                     value={formData.store_name}
                     onChange={(e) => setFormData({ ...formData, store_name: e.target.value })}
-                    className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                    className="w-full bg-[#07142B]/90 border border-[#1E3F7A] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0077FF] focus:border-transparent transition-all"
                   />
                 </div>
               </div>

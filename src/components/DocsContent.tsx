@@ -312,13 +312,13 @@ else:
         <div className="space-y-6">
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
             <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-emerald-600" />
+              <Layers className="w-5 h-5 text-[#0077FF]" />
               <span>পেমেন্ট গেটওয়ের সম্পূর্ণ লাইফসাইকেল (Integration Flow)</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-2">
-                <span className="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">১</span>
+                <span className="w-7 h-7 rounded-lg bg-[#0077FF] text-white font-bold text-xs flex items-center justify-center">১</span>
                 <h4 className="font-bold text-sm text-slate-900">ইনিশিয়েট রিকোয়েস্ট</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   আপনার ওয়েবসাইট ব্যাকএন্ড থেকে <code className="bg-white px-1.5 py-0.5 rounded font-mono text-[11px]">POST /api/v1/checkout/create</code> এপিআই কল করে ইউনিক <code className="font-mono text-[11px]">checkout_url</code> তৈরি করে।
@@ -375,7 +375,7 @@ else:
           {/* Endpoint 1: Create Checkout */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="px-3 py-1 rounded-lg bg-emerald-600 text-white font-mono font-extrabold text-xs">
+              <span className="px-3 py-1 rounded-lg bg-[#0077FF] text-white font-mono font-extrabold text-xs">
                 POST
               </span>
               <span className="font-mono text-base font-bold text-slate-900">
@@ -528,7 +528,7 @@ else:
           <div className="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
             <div>
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Play className="w-5 h-5 text-emerald-600" />
+                <Play className="w-5 h-5 text-[#0077FF]" />
                 <span>সরাসরি টেস্ট API কল করুন (Sandbox)</span>
               </h3>
               <p className="text-xs text-slate-500 mt-1">
@@ -581,7 +581,7 @@ else:
                 type="button"
                 onClick={handleRunSandbox}
                 disabled={sandboxLoading}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                className="w-full bg-[#0077FF] hover:bg-[#0062D6] text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
               >
                 {sandboxLoading ? (
                   <>
@@ -646,7 +646,7 @@ else:
         <div className="space-y-6">
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
             <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <ShieldCheck className="w-5 h-5 text-[#0077FF]" />
               <span>ওয়েবহুক নিরাপত্তা ও HMAC-SHA256 সিগনেচার ভেরিফিকেশন</span>
             </h2>
 
@@ -676,7 +676,7 @@ else:
             {/* Live HMAC Tester */}
             <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
               <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <Lock className="w-4 h-4 text-emerald-600" />
+                <Lock className="w-4 h-4 text-[#0077FF]" />
                 <span>HMAC সিগনেচার ভ্যালিডেশন টেস্টার</span>
               </h4>
 
@@ -704,7 +704,7 @@ else:
                 <button
                   type="button"
                   onClick={calculateHmac}
-                  className="bg-slate-900 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs self-start transition-colors"
+                  className="bg-[#0B1E3F] hover:bg-[#0077FF] text-white font-bold py-2.5 px-4 rounded-xl text-xs self-start transition-colors"
                 >
                   HMAC-SHA256 সিগনেচার ক্যালকুলেট করুন
                 </button>
@@ -814,7 +814,7 @@ else:
         <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2">
-              <FileCode2 className="w-5 h-5 text-emerald-600" />
+              <FileCode2 className="w-5 h-5 text-[#0077FF]" />
               <span>ইন্টিগ্রেশন কোড এক্সাম্পল (Multi-Language SDK)</span>
             </h3>
             <p className="text-xs text-slate-500">আপনার পছন্দের প্রোগ্রামিং ল্যাঙ্গুয়েজ বেছে নিয়ে কোড কপি করুন</p>
